@@ -264,6 +264,22 @@ class EkdantaSeederTest extends TestCase
         $this->get('/no-such-page')->assertNotFound()->assertSee('n-routes', false);
     }
 
+    public function test_services_wording_fills_only_beside_the_designs_own_text(): void
+    {
+        $seeder = new EkdantaSiteSeeder;
+        $seeder->collections();
+        $branding = \App\Models\CollectionItem::query()->where('collection', 'service-groups')->where('slug', 'branding')->sole();
+        $branding->update(['data' => ['short_description' => 'Our own words.'] + $branding->data]);
+
+        $seeder->servicesWording();
+
+        $group = fn (string $slug) => \App\Models\CollectionItem::query()->where('collection', 'service-groups')->where('slug', $slug)->sole();
+        $this->assertSame('Data-driven digital strategies that attract the right audience, bring quality leads and speed up growth.', $group('digital')->get('deep_description'));
+        $this->assertSame('Reach the right audience, bring quality leads.', $group('digital')->get('short_description_mobile'));
+        $this->assertNull($group('branding')->get('short_description_mobile'), 'an edited card text gets no phone version over it');
+        $this->assertSame('Website development', \App\Models\CollectionItem::query()->where('slug', 'website-development')->sole()->get('card_label'));
+    }
+
     public function test_running_the_command_again_changes_nothing(): void
     {
         Storage::fake('public');

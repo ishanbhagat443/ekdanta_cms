@@ -21,12 +21,12 @@
     </div>
 </div>
 <div data-m="lg-shield" style="position: absolute; left: {{ ek_u(236) }}; top: {{ ek_u(150) }}; width: {{ ek_u(260) }}; height: {{ ek_u(300) }}; transform-origin: 50% 50%">
-    <svg viewBox="0 0 260 300" style="position: absolute; left: 0; top: 0; width: {{ ek_u(260) }}; height: {{ ek_u(300) }}; overflow: visible">
+    <svg aria-hidden="true" viewBox="0 0 260 300" style="position: absolute; left: 0; top: 0; width: {{ ek_u(260) }}; height: {{ ek_u(300) }}; overflow: visible">
         <path data-m="lg-fill" d="{{ $shield }}" fill="rgba(46,180,93,0.22)"></path>
         <path data-m="lg-draw" pathLength="1" stroke-dasharray="1" style="stroke-dashoffset: 0" d="{{ $shield }}" fill="none" stroke="#2EB45D" stroke-width="7" stroke-linejoin="round"></path>
     </svg>
     <div style="position: absolute; left: {{ ek_u(90) }}; top: {{ ek_u(110) }}; width: {{ ek_u(80) }}; height: {{ ek_u(96) }}">
-        <svg data-m="lg-shackle" viewBox="0 0 80 50" style="position: absolute; left: 0; top: 0; width: {{ ek_u(80) }}; height: {{ ek_u(50) }}"><path d="M20 50 V28 a20 20 0 0 1 40 0 V50" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"></path></svg>
+        <svg aria-hidden="true" data-m="lg-shackle" viewBox="0 0 80 50" style="position: absolute; left: 0; top: 0; width: {{ ek_u(80) }}; height: {{ ek_u(50) }}"><path d="M20 50 V28 a20 20 0 0 1 40 0 V50" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"></path></svg>
         <span style="position: absolute; left: {{ ek_u(4) }}; top: {{ ek_u(42) }}; width: {{ ek_u(72) }}; height: {{ ek_u(54) }}; border-radius: {{ ek_u(14) }}; background: #FFFFFF; box-shadow: 0 {{ ek_u(14) }} {{ ek_u(30) }} {{ ek_u(-14) }} rgba(0,0,0,0.6)"></span>
         <span style="position: absolute; left: {{ ek_u(34) }}; top: {{ ek_u(58) }}; width: {{ ek_u(12) }}; height: {{ ek_u(20) }}; border-radius: {{ ek_u(6) }}; background: var(--tk-green-deep)"></span>
     </div>

@@ -42,7 +42,7 @@ class ProcessPathSection extends EkdantaSection
                 ['title' => 'Custom plan and quote', 'text' => 'A clear monthly plan and quote, built around what you need. No fixed packages.'],
                 ['title' => 'Create and launch', 'text' => 'Our in-house team designs, writes, shoots and builds, then launches with you.'],
                 ['title' => 'Report and grow', 'text' => 'Monthly reports and a review call. We keep what works and improve the rest.'],
-            ], 5),
+            ], 5, device: true),
             $this->image('mark', 'Mark riding the path', 'ekdanta/e-mark'),
         ];
     }

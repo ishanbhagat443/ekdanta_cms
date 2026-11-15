@@ -76,6 +76,19 @@ class MotionSystemTest extends TestCase
 
     /* ── The older settings keep working ─────────────────────────────── */
 
+    public function test_a_mobile_motion_edit_stays_on_phones(): void
+    {
+        $section = new Section(['type' => 'ekdanta-client-logo-wall', 'style' => ['motion' => [
+            'mobile' => ['stage' => ['pin' => false], 'tracks' => ['head' => ['trigger' => 'enter', 'duration' => 420]]],
+        ]]]);
+        $effective = SectionMotion::effective($section);
+
+        $this->assertFalse($effective['mobile']['stage']['pin']);
+        $this->assertSame('enter', $effective['mobile']['tracks']['head']['trigger']);
+        $this->assertTrue($effective['tablet']['stage']['pin'], 'tablets keep the phone design');
+        $this->assertSame('scrub', $effective['tablet']['tracks']['head']['trigger']);
+    }
+
     public function test_old_scroll_animation_settings_render_as_an_enter_track(): void
     {
         $section = $this->section(['anim' => [

@@ -177,3 +177,20 @@ $upright: '(min-width: 768px) and (orientation: portrait) and (max-height: 1366p
 @property --ay { syntax: '<length>'; inherits: false; initial-value: 490px; }
 @property --mx { syntax: '<length>'; inherits: false; initial-value: 150px; }
 @property --my { syntax: '<length>'; inherits: false; initial-value: 590px; }
+
+// Thank you · While You Wait: each rolling notebook title keeps to its own row (three lines;
+// two on short phones, below).
+.ek-wy-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+// Short phones (360 × 640, 375 × 667), where text at its minimum size needs more room than drawn:
+//   Expertise Cards: the card's lines sit closer, so every card keeps its "See in detail" footer;
+//   While You Wait: a notebook title gets two lines, its row's height;
+//   Case Hero: the breadcrumb's "Case study 05 of 06" would run under the 05 / 06 switcher
+//   beside it, which says the same; it stays for screen readers only.
+@media (max-width: 767.98px) and (max-height: 700px) {
+    .ek-pcard__desc { line-height: 1.25 !important; }
+    .ek-pcard__items { gap: calc(2 * var(--u)) !important; }
+    .ek-pcard__items > span { line-height: 1.1 !important; }
+    .ek-wy-title { -webkit-line-clamp: 2; }
+    .ek-ch-here { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

@@ -275,6 +275,7 @@ class MediaLibraryTest extends TestCase
         $response->assertOk()
             ->assertJson(['uploaded' => 1, 'fileName' => 'editor.jpg'])
             ->assertJsonStructure(['url']);
+        $this->assertStringStartsWith('/', $response->json('url'), 'a path, so the text survives a move to another host');
     }
 
     public function test_picker_mode_renders_bare_layout(): void

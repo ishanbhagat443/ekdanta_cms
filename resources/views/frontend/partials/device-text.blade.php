@@ -14,7 +14,7 @@
      the side panel's device tabs are the right tool. --}}
 @php
     $values = $section->deviceValues($key);
-    $inlineEditable = array_key_exists('*', $values) && gsm_inline_editing();
+    $inlineEditable = array_key_exists('*', $values) && gsm_previewing();
 @endphp
 
 @if (array_key_exists('*', $values))

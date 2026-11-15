@@ -21,6 +21,10 @@
                     <label>Excerpt <small class="text-muted">(blank = auto from body)</small></label>
                     <textarea name="excerpt" rows="2" class="form-control">{{ old('excerpt', $post?->excerpt) }}</textarea>
                 </div>
+                <div class="form-group">
+                    <label for="post-lede">Lede <small class="text-muted">(the line under the title on the article page; blank = the excerpt)</small></label>
+                    <textarea name="lede" id="post-lede" rows="2" class="form-control">{{ old('lede', $post?->lede) }}</textarea>
+                </div>
                 <div class="form-group mb-0">
                     <label>Body</label>
                     <textarea name="body" rows="10" class="form-control gsm-summernote">{{ old('body', $post?->body) }}</textarea>

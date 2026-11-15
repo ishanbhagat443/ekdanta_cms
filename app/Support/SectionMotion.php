@@ -95,8 +95,8 @@ final class SectionMotion
     /**
      * What each device actually runs: design defaults + patches.
      * Mobile starts from the type's mobile design (or desktop); tablet from
-     * the type's tablet design, else its mobile one (768–991 uses the phone
-     * composition), else desktop.
+     * the type's tablet design, else its phone design (tablets draw the phone
+     * composition; the Mobile tab's edits stay on phones), else desktop.
      *
      * @return array<string, array>
      */
@@ -108,7 +108,7 @@ final class SectionMotion
 
         $desktop = self::merge(self::sanitiseDevice((array) ($defaults['desktop'] ?? [])), (array) ($patch['desktop'] ?? []));
         $mobile = self::merge(isset($defaults['mobile']) ? self::sanitiseDevice($defaults['mobile']) : $desktop, (array) ($patch['mobile'] ?? []));
-        $tabletBase = isset($defaults['tablet']) ? self::sanitiseDevice($defaults['tablet']) : (isset($defaults['mobile']) ? $mobile : $desktop);
+        $tabletBase = self::sanitiseDevice((array) ($defaults['tablet'] ?? $defaults['mobile'] ?? [])) ?: $desktop;
         $tablet = self::merge($tabletBase, (array) ($patch['tablet'] ?? []));
 
         return compact('desktop', 'tablet', 'mobile');

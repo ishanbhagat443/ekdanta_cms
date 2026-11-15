@@ -47,7 +47,10 @@
             <div class="card card-primary card-outline">
                 <div class="card-header"><h3 class="card-title">Add Menu Item</h3></div>
                 <div class="card-body">
-                    @include('admin.menus.partials.item-form', ['formId' => 'gsm-add-item-form', 'item' => null])
+                    {{-- The fields need their form: the script and the Add Item button (form=…) look it up by id. --}}
+                    <form id="gsm-add-item-form">
+                        @include('admin.menus.partials.item-form', ['formId' => 'gsm-add-item-form', 'item' => null])
+                    </form>
                 </div>
                 <div class="card-footer">
                     <button type="submit" form="gsm-add-item-form" class="btn btn-primary btn-sm btn-block">

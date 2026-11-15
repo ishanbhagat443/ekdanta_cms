@@ -77,7 +77,8 @@ abstract class SectionType
      * rule places wrongly, as CSS selector (matched against the parts of a
      * composition's .ek-art) => anchor: L left edge, C centre, R right edge,
      * S fills the screen, SX fills its width, W a row widened to both edges,
-     * Z zooms to cover, T a sideways track of full-screen panels.
+     * Z zooms to cover, T a sideways track of full-screen panels, D a row of
+     * parts spread evenly from the left pin to the right one.
      *
      * @return array<string, string>
      */

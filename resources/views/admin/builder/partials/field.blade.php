@@ -10,6 +10,7 @@
     $inputId = "s{$sectionId}_{$device}_{$key}";
     $isDeviceField = (bool) ($field['device'] ?? false);
     $from = $device === 'tablet' ? 'Mobile' : 'Desktop';
+    $inheritedRows = is_array($inherited ?? null) ? $inherited : [];
     $inherited = is_scalar($inherited ?? null) ? (string) $inherited : '';
     $shown = \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($inherited))), 70);
     $placeholder = $device !== 'desktop' && $isDeviceField ? 'Same as '.$from.($shown !== '' ? ': '.$shown : '') : '';
@@ -131,6 +132,25 @@
                 @break
 
             @case('repeater')
+                @if ($device !== 'desktop')
+                    {{-- The same rows as {{ $from }}: fill only what differs; an empty field keeps theirs. --}}
+                    <div class="border rounded p-2">
+                        @foreach ($inheritedRows as $i => $baseRow)
+                            <div class="d-flex flex-wrap align-items-start mb-2 pb-2 border-bottom" style="gap:.4rem;">
+                                @foreach ($field['fields'] as $sub)
+                                    @include('admin.builder.partials.repeater-input', [
+                                        'sub' => $sub,
+                                        'inputName' => "data[{$key}][{$i}][{$sub['key']}]",
+                                        'inputValue' => $value[$i][$sub['key']] ?? '',
+                                        'isTemplate' => false,
+                                        'placeholder' => is_scalar($baseRow[$sub['key']] ?? null) ? \Illuminate\Support\Str::limit('Same as '.$from.': '.$baseRow[$sub['key']], 90) : '',
+                                    ])
+                                @endforeach
+                            </div>
+                        @endforeach
+                    </div>
+                    @break
+                @endif
                 <div class="gsm-repeater border rounded p-2" data-key="{{ $key }}">
                     @foreach ((array) ($value ?? []) as $i => $row)
                         <div class="gsm-repeater-row d-flex flex-wrap align-items-start mb-2 pb-2 border-bottom" style="gap:.4rem;">

@@ -30,6 +30,7 @@ class Post extends Model
         'user_id',
         'author_name',
         'excerpt',
+        'lede',
         'body',
         'featured_media_id',
         'status',
@@ -83,10 +84,14 @@ class Post extends Model
 
     /* ── Scopes / helpers ──────────────────────────────────────── */
 
-    /** Publicly visible: published AND publish date reached. */
+    /**
+     * Publicly visible: published AND publish date reached. In a preview
+     * (an editor's ?preview=1) drafts and scheduled posts count too, so a
+     * page built around them can be checked before they go live.
+     */
     public function scopeLive(Builder $query): Builder
     {
-        return $query
+        return gsm_previewing() ? $query : $query
             ->where('status', self::STATUS_PUBLISHED)
             ->where('published_at', '<=', now());
     }

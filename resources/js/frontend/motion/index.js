@@ -16,7 +16,7 @@
  * [data-ek-step-num="2"] shows the current step number (2 digits),
  * [data-ek-pause] the pause button.
  */
-import { Scene, compOf, unitOf } from './scene.js';
+import { Scene, compOf, layoutTop, unitOf } from './scene.js';
 
 const root = document.documentElement;
 const factories = new Map();
@@ -229,6 +229,7 @@ function boot() {
         const el = e.target.closest('[data-ek-motion]');
         const scene = el && scenes.get(el);
         if (!scene) return;
+        scene.reveal(e.target);
         // Scroll to where the focused part is in and has not started to leave; in a pinned
         // section, also where its stage is on the screen (0 … length).
         let need = -Infinity;
@@ -244,7 +245,13 @@ function boot() {
         const now = (window.scrollY - scene.top) / scene.scale; // state.px rests while a scene is off screen
         const [lo, hi] = scene.pinned ? [0, scene.length] : [-Infinity, Infinity];
         const px = Math.min(Math.max(now, need, lo), before, hi);
-        if (Math.abs(px - now) > 0.5) scrollToPx(scene, px, true);
+        if (Math.abs(px - now) > 0.5) {
+            scrollToPx(scene, px, true);
+        } else if (!scene.pinned) {
+            // At once, not the page's smooth scrolling (seconds on a long phone page).
+            const top = layoutTop(e.target);
+            if (top < 0 || top > window.innerHeight - 80) window.scrollTo({ top: window.scrollY + top - window.innerHeight / 3, behavior: 'instant' });
+        }
     });
 
     // Builder preview: the Motion tab's scroll slider and play button.

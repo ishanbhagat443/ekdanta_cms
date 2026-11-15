@@ -81,6 +81,10 @@ class MenuBuilderTest extends TestCase
             ->assertSee('Parent')
             ->assertSee('Child')
             ->assertSee('gsm-item-edit', false); // edit buttons carry the data-item JSON
+
+        // "Add Item": its fields sit in the form the script and the button (form=…) find by id.
+        $html = $this->actingAs($admin)->get("/cms/menus/{$menu->id}/edit")->getContent();
+        $this->assertMatchesRegularExpression('/<form id="gsm-add-item-form">\s*(?:(?!<\/form>).)*name="label"/s', $html);
     }
 
     public function test_update_menu_settings(): void
@@ -292,6 +296,20 @@ class MenuBuilderTest extends TestCase
         $this->actingAs($user);
         $this->assertTrue($authItem->fresh()->isVisibleToCurrentUser());
         $this->assertFalse($guestItem->fresh()->isVisibleToCurrentUser());
+    }
+
+    public function test_a_page_below_a_menu_item_marks_it_as_current(): void
+    {
+        $menu = Menu::create(['name' => 'M11']);
+        $work = $menu->items()->create(['label' => 'Work', 'link_type' => 'url', 'url' => '/work']);
+        $home = $menu->items()->create(['label' => 'Home', 'link_type' => 'url', 'url' => '/']);
+
+        $this->app->instance('request', \Illuminate\Http\Request::create('/work/trilok-infratech'));
+        $this->assertTrue($work->isCurrent(), 'a case study marks Work');
+        $this->assertFalse($home->isCurrent(), 'Home marks only the home page');
+
+        $this->app->instance('request', \Illuminate\Http\Request::create('/workshop'));
+        $this->assertFalse($work->isCurrent(), 'an address that only starts with the same letters does not');
     }
 
     /* ── Device visibility ─────────────────────────────────────────── */

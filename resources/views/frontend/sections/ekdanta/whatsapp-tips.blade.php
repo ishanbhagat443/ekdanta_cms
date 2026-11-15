@@ -34,7 +34,7 @@
                     @unless ($mob)
                         <svg aria-hidden="true" viewBox="0 0 1440 900" style="width: {{ ek_x(1440) }}; height: {{ ek_u(900) }}; position: absolute; left: 0; top: 0"><path d="{{ $path }}" fill="none" stroke="rgba(143,227,174,0.35)" stroke-width="2" pathLength="1" style="stroke-dasharray: 0.012 0.012"></path></svg>
                         <div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform: scale(var(--u-n, 1)); transform-origin: 0 0; pointer-events: none">
-                            <div data-m="tw-plane" class="ek-tw-plane" style="position: absolute; left: 0; top: 0; width: 46px; height: 46px; offset-path: path('{{ $path }}'); offset-rotate: auto; opacity: 0"><svg viewBox="0 0 24 24" style="width: 46px; height: 46px"><path d="M2 11.5L21 3l-6.5 18-3.5-7.5L2 11.5z" fill="#F2A230"></path><path d="M11 13.5L21 3" stroke="#0D1410" stroke-width="1.2"></path></svg></div>
+                            <div data-m="tw-plane" class="ek-tw-plane" style="position: absolute; left: 0; top: 0; width: 46px; height: 46px; offset-path: path('{{ $path }}'); offset-rotate: auto; opacity: 0"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 46px; height: 46px"><path d="M2 11.5L21 3l-6.5 18-3.5-7.5L2 11.5z" fill="#F2A230"></path><path d="M11 13.5L21 3" stroke="#0D1410" stroke-width="1.2"></path></svg></div>
                         </div>
                     @endunless
 

@@ -199,3 +199,34 @@ test('a track that takes a part away from its drawn state leaves; one that bring
     assert.equal(leaves({ keyframes: { translateY: ['60px', 0], opacity: [0, 1] } }), false, 'rises in');
     assert.equal(leaves({ keyframes: { translateY: [40, -40] } }), false, 'neither: counted as bringing it in, as before');
 });
+
+test('an enter track plays when the part\'s box, before any transform, comes into view', () => {
+    const el = section('<div data-m="band" style="transform: translateX(600px)">Designers</div>');
+    const band = el.querySelector('[data-m="band"]');
+    // jsdom has no layout: the band sits 2000 px down the page and is 100 px tall
+    Object.defineProperty(band, 'offsetTop', { value: 2000 });
+    Object.defineProperty(band, 'offsetHeight', { value: 100 });
+    const s = scene(el, { tracks: [{ part: 'band', trigger: 'enter', keyframes: { translateX: [600, 0] }, duration: 1, ease: 'linear' }] });
+    const item = s.entering[0];
+
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    s.enter();
+    assert.equal(item.waiting[0], true, 'below the screen: still waiting, whatever its transform');
+
+    Object.defineProperty(window, 'scrollY', { value: 1500, configurable: true });
+    s.enter();
+    assert.equal(item.waiting[0], false, 'its box is on screen (2000 − 1500 < 900 − 80): it plays');
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+});
+
+test('keyboard focus inside a part still waiting to enter shows it finished at once', () => {
+    const el = section('<div data-m="card"><a href="tel:1">Call</a></div>');
+    Object.defineProperty(el.querySelector('[data-m="card"]'), 'offsetTop', { value: 5000 });
+    const s = scene(el, { tracks: [{ part: 'card', trigger: 'enter', keyframes: { opacity: [0, 1] }, duration: 600, ease: 'linear' }] });
+    const item = s.entering[0];
+    assert.equal(item.waiting[0], true, 'off screen: waiting');
+
+    s.reveal(el.querySelector('a'));
+    assert.equal(item.waiting[0], false, 'it will not play again as it scrolls in');
+    assert.equal(item.anim[0].currentTime, item.anim[0].duration, 'at its finished state');
+});

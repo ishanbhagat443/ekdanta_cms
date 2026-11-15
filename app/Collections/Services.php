@@ -38,6 +38,8 @@ class Services extends CollectionType
         return [
             $this->text('group', 'Group (slug from Service groups)', null, 120),
             $this->text('short_name', 'Short name', null, 80),
+            $this->text('card_label', 'Services page: name on its group card (empty: the short name)', null, 80),
+            $this->text('card_label_mobile', 'Services page: name on its group card, phones and tablets (empty: the card name)', null, 80),
             $this->text('lower_name', 'Name inside a sentence (e.g. "social media")', null, 80),
             $this->text('one_liner', 'One-liner', null, 200),
             $this->select('tile', 'Services page: tile artwork', self::TILES),

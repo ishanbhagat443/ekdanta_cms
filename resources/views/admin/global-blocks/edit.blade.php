@@ -65,7 +65,7 @@
                                             'inherited' => $inherited[$field['key']] ?? null,
                                             'device' => $device,
                                             'sectionId' => 'gb'.$block->id,
-                                            'menus' => [],
+                                            'menus' => $menus,
                                         ])
                                     @endforeach
 

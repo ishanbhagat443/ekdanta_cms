@@ -1,5 +1,6 @@
 {{--
-    One repeater sub-field. $sub (schema), $inputName, $inputValue, $isTemplate
+    One repeater sub-field. $sub (schema), $inputName, $inputValue, $isTemplate,
+    $placeholder (optional: the inherited value, on a Tablet/Mobile tab)
 
     IMPORTANT: a repeater's own sub-fields can themselves be array-shaped
     (a nested "repeater" sub-field, e.g. TeamSection's members[].social_links,
@@ -95,7 +96,7 @@
                 </div>
             </div>
         @elseif ($subType === 'textarea' || $subType === 'richtext')
-            <textarea {{ $nameAttr }}="{{ $inputName }}" rows="{{ $subType === 'richtext' ? 4 : 2 }}" aria-label="{{ $sub['label'] }}"
+            <textarea {{ $nameAttr }}="{{ $inputName }}" rows="{{ $subType === 'richtext' ? 4 : 2 }}" aria-label="{{ $sub['label'] }}" placeholder="{{ $placeholder ?? '' }}"
                       class="form-control form-control-sm {{ $subType === 'richtext' ? 'gsm-richtext-input' : '' }}">{{ is_scalar($inputValue) ? $inputValue : '' }}</textarea>
         @elseif ($subType === 'select')
             <select {{ $nameAttr }}="{{ $inputName }}" class="form-control form-control-sm" aria-label="{{ $sub['label'] }}">
@@ -109,7 +110,7 @@
                  branch above, so this plain input never receives an array. --}}
             <input type="{{ $subType === 'number' ? 'number' : ($subType === 'color' ? 'color' : 'text') }}"
                    {{ $nameAttr }}="{{ $inputName }}" value="{{ is_scalar($inputValue) ? $inputValue : '' }}"
-                   class="form-control form-control-sm" aria-label="{{ $sub['label'] }}">
+                   class="form-control form-control-sm" aria-label="{{ $sub['label'] }}" placeholder="{{ $placeholder ?? '' }}">
         @endif
     </div>
 @endif

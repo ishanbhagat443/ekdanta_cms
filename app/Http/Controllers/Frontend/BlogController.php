@@ -29,8 +29,9 @@ class BlogController extends Controller
 
     public function index(Request $request): View
     {
-        // A page built in the page builder at /blog replaces this listing.
-        if ($payload = app(\App\Services\PageRenderService::class)->payloadFor('blog')) {
+        // A page built in the page builder at /blog replaces this listing (in a preview, a draft one too).
+        $draft = gsm_previewing() ? Page::query()->where('slug', 'blog')->first() : null;
+        if ($payload = $draft ? $this->renderer->livePayloadFor($draft) : $this->renderer->payloadFor('blog')) {
             return PageController::render($payload, false);
         }
 

@@ -5,7 +5,9 @@
  * tags the page should have, so the page reloads when the server adds any
  * (data-reload). Scripts an editor marks <script type="text/plain"
  * data-tracking> run only after "Allow all". "Cookie settings" anywhere
- * ([data-cookie-settings]) brings the bar back. It never takes or traps focus.
+ * ([data-cookie-settings]) brings the bar back. It never takes or traps focus;
+ * after a choice, focus returns to the button that opened it, or to the
+ * page's main content (not the top of the page).
  */
 const NAME = 'cookie_consent';
 
@@ -33,8 +35,10 @@ export default function initConsent(doc = document, win = window) {
         const before = choice(doc);
         const value = button.dataset.cookieChoice;
         doc.cookie = `${NAME}=${value}; Max-Age=${180 * 86400}; Path=/; SameSite=Lax${win.location.protocol === 'https:' ? '; Secure' : ''}`;
+        const hadFocus = bar.contains(doc.activeElement);
         bar.hidden = true;
-        opener?.focus();
+        if (opener) opener.focus();
+        else if (hadFocus) doc.getElementById('main')?.focus({ preventScroll: true });
         opener = null;
         if (value === before) return;
         if (bar.dataset.reload === '1' && (value === 'all' || before === 'all')) win.location.reload();

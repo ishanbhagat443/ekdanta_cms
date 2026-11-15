@@ -43,6 +43,18 @@
             .'--gsm-header-menu-hover: '.($layout->setting('menu_hover_color') ?: 'var(--gsm-primary)').';';
     }
 
+    $headerClass = match ($variant) {
+        'overlay' => 'gsm-header-overlay',
+        'pill' => 'gsm-header-pill',
+        default => ($sticky ? 'sticky-top' : '').' bg-white shadow-sm',
+    };
+    $waButton = fn () => $whatsapp
+        ? '<a href="'.e($whatsapp['wa']).'" target="_blank" rel="noopener" class="gsm-header-icon gsm-header-whatsapp '
+            .($layout->setting('whatsapp_button') === 'mobile' ? \App\Models\Section::displayClasses(true, true, false, 'inline-flex') : '').'"'
+            .' aria-label="'.e('WhatsApp '.setting('business.company_name', '')).'">'
+            .'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"></path></svg></a>'
+        : '';
+
     $brand = fn () => $logoEntry
         ? view('frontend.partials.render-section', [
             'section' => $logoEntry['section'], 'menu' => $logoEntry['menu'], 'mediaMap' => $logoEntry['media'],
@@ -56,11 +68,7 @@
 @endif
 
 @if ($area && $variant !== 'hidden')
-    <header class="gsm-header gsm-site-header {{ match ($variant) {
-                'overlay' => 'gsm-header-overlay',
-                'pill' => 'gsm-header-pill',
-                default => ($sticky ? 'sticky-top' : '').' bg-white shadow-sm',
-            } }} {{ $overlayHero && $layout?->setting('scrolled_shadow', true) ? 'gsm-header-shadow-on-scroll' : '' }}"
+    <header class="gsm-header gsm-site-header {{ $headerClass }} {{ $overlayHero && $layout?->setting('scrolled_shadow', true) ? 'gsm-header-shadow-on-scroll' : '' }}"
             @if ($overlayVars !== '') style="{{ $overlayVars }}" @endif>
         <div class="{{ $container }}">
             <div class="gsm-site-header__bar">
@@ -92,13 +100,7 @@
                         ])
                     @endforeach
 
-                    @if ($whatsapp)
-                        <a href="{{ $whatsapp['wa'] }}" target="_blank" rel="noopener"
-                           class="gsm-header-icon gsm-header-whatsapp {{ $layout->setting('whatsapp_button') === 'mobile' ? \App\Models\Section::displayClasses(true, true, false, 'inline-flex') : '' }}"
-                           aria-label="WhatsApp {{ setting('business.company_name', '') }}">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"></path></svg>
-                        </a>
-                    @endif
+                    {!! $waButton() !!}
 
                     @if ($navMenu && $uses('dropdown'))
                         <div class="dropdown gsm-main-menu {{ $showFor('dropdown', 'inline-flex') }}">
@@ -144,22 +146,28 @@
         {{-- Full-screen menu. A modal <dialog>: the browser traps focus inside,
              closes it on Esc and hands focus back to the menu button. --}}
         <dialog id="gsm-nav-overlay" class="gsm-nav-overlay" aria-label="Menu">
-            <div class="{{ $container }}">
-                <div class="gsm-site-header__bar">
-                    <div class="gsm-site-header__brand">{!! $brand() !!}</div>
-                    <div class="gsm-site-header__actions">
-                        <button type="button" class="gsm-header-icon gsm-menu-toggle is-open" aria-label="Close menu" data-gsm-menu-close>
-                            <span class="gsm-menu-toggle__bar" aria-hidden="true"></span>
-                            <span class="gsm-menu-toggle__bar" aria-hidden="true"></span>
-                        </button>
+            {{-- The header stays on top while the menu is open: the same bar, its button now closes the menu. --}}
+            <div class="gsm-site-header gsm-nav-overlay__head {{ $headerClass }}">
+                <div class="{{ $container }}">
+                    <div class="gsm-site-header__bar">
+                        <div class="gsm-site-header__brand">{!! $brand() !!}</div>
+                        <div class="gsm-site-header__actions">
+                            {!! $waButton() !!}
+                            <button type="button" class="gsm-header-icon gsm-menu-toggle is-open" aria-label="Close menu" data-gsm-menu-close autofocus>
+                                <span class="gsm-menu-toggle__bar" aria-hidden="true"></span>
+                                <span class="gsm-menu-toggle__bar" aria-hidden="true"></span>
+                            </button>
+                        </div>
                     </div>
                 </div>
+            </div>
+            <div class="{{ $container }} gsm-nav-overlay__body">
                 <nav aria-label="Main">
                     <ul class="gsm-nav-overlay__list">
                         @foreach ($navMenu->rootItems as $item)
                             @continue(! $item->isVisibleToCurrentUser())
                             <li class="gsm-nav-overlay__item" style="--i: {{ $loop->index }}">
-                                @include('frontend.partials.menu-item-link', ['item' => $item, 'linkClass' => 'gsm-nav-overlay__link'])
+                                @include('frontend.partials.menu-item-link', ['item' => $item, 'linkClass' => 'gsm-nav-overlay__link', 'arrow' => true])
                                 @if ($item->children->isNotEmpty())
                                     <ul class="gsm-nav-overlay__sub">
                                         @foreach ($item->children as $child)

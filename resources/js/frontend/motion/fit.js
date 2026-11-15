@@ -5,8 +5,11 @@
  * (data-ek-fit) so it keeps its place against the screen's edges: L left,
  * C centre, R right, S fills the screen, SX its width, W a row widened to
  * both edges, Z an image wall zooming to cover, T a sideways track of
- * full-screen panels; B (data-ek-v) sits on the bottom edge. The CSS that
- * moves them is scss/ekdanta/_fit.scss.
+ * full-screen panels, D a row of parts spread evenly from the left pin to
+ * the right one; B (data-ek-v) sits on the bottom edge. A wrapper with
+ * nothing in flow (a list of absolutely placed cards) gets the frame's box
+ * (data-ek-box), or its translate would make its zero-height box the cards'
+ * containing block. The CSS that moves them is scss/ekdanta/_fit.scss.
  *
  * The automatic rule sorts parts by where they sit; a section type lists
  * the parts it gets wrong (SectionType::fitParts → data-ek-fit-parts).
@@ -91,6 +94,7 @@ function tag(comp, stage, art) {
     let centred = !isD;
     for (const el of art.children) {
         if (/^(SCRIPT|STYLE|TEMPLATE)$/.test(el.tagName)) continue;
+        if (!el.offsetHeight && getComputedStyle(el).position === 'static') el.setAttribute('data-ek-box', '');
         let a = override(el, parts);
         const fixed = !!a;
         const x0 = el.offsetLeft / U;
@@ -121,6 +125,9 @@ function tag(comp, stage, art) {
     let beam = null;
     let rig = null;
     let copy = null;
+    // D: the row's parts, left to right, at 0, 1/(n-1), … 1 of the way from the left pin to the right one.
+    const row = found.filter((p) => p[1] === 'D').sort((a, z) => a[0].offsetLeft - z[0].offsetLeft);
+    row.forEach((p, i) => p[0].style.setProperty('--ek-k', row.length > 1 ? (i / (row.length - 1)).toFixed(4) : '0.5'));
     for (const p of found) {
         if (centred && !p[2] && (p[1] === 'L' || p[1] === 'R')) p[1] = 'C';
         if (p[0].getAttribute('data-ek-fit') !== p[1]) p[0].setAttribute('data-ek-fit', p[1]);

@@ -74,6 +74,7 @@ class EkdantaSiteSeeder extends Seeder
         if ($this->withPages) {
             $this->pages();
         }
+        $this->servicesWording(); // after pages(): it also fills the Process Path sections they add
     }
 
     /**
@@ -209,6 +210,9 @@ class EkdantaSiteSeeder extends Seeder
     private function sampleArticle(): void
     {
         $post = Post::query()->where('slug', 'why-your-factory-needs-reels-not-just-brochures')->first();
+        if ($post && blank($post->lede)) { // the article page's longer line (Blog-Post board), only while empty
+            $post->update(['lede' => 'A brochure tells buyers what you make. A reel shows them. Why short videos win more enquiries for manufacturers, and five reels you can shoot this month.']);
+        }
         if (! $post || ! str_contains((string) $post->body, '[Write the article here.]')) {
             return;
         }
@@ -332,6 +336,47 @@ class EkdantaSiteSeeder extends Seeder
         }
         Media::query()->whereIn('key', ['ekdanta/e-mark', 'ekdanta/elephant-head', 'ekdanta/elephant-trunk-torch'])
             ->where(fn ($q) => $q->whereNull('alt')->orWhere('alt', ''))->update(['is_decorative' => true]);
+    }
+
+    /**
+     * Wording the Services page uses on its own and on phones (Services
+     * boards): the Digital deep-dive description, the cards' phone texts and
+     * item names, and Process Path's step 2 on phones. Filled only where the
+     * field is empty and the text it varies is still the design's, so an
+     * editor's own words are never shadowed.
+     */
+    public function servicesWording(): void
+    {
+        // collection => slug => [field => [the design's base text (field => text), the new value]]
+        $wording = [
+            'service-groups' => [
+                'digital' => [
+                    'deep_description' => [['description' => 'Data-driven digital strategies designed to attract the right audience, generate quality leads and accelerate growth.'], 'Data-driven digital strategies that attract the right audience, bring quality leads and speed up growth.'],
+                    'short_description_mobile' => [['short_description' => 'Reach the right audience and bring in quality leads.'], 'Reach the right audience, bring quality leads.'],
+                ],
+                'branding' => ['short_description_mobile' => [['short_description' => 'Identities that build recognition, trust and long-term value.'], 'Identities that build recognition and trust.']],
+                'growth' => ['short_description_mobile' => [['short_description' => 'Turn enquiries into leads, and leads into customers.'], 'Turn enquiries into leads, leads into customers.']],
+            ],
+            'services' => [
+                'website-development' => ['card_label' => [['short_name' => 'Websites'], 'Website development']],
+                'brand-and-corporate-films' => ['card_label_mobile' => [['short_name' => 'Brand and corporate films'], 'Corporate films']],
+            ],
+        ];
+        foreach ($wording as $collection => $items) {
+            foreach ($items as $slug => $fields) {
+                $item = CollectionItem::query()->where('collection', $collection)->where('slug', $slug)->first();
+                $data = (array) $item?->data;
+                $new = array_map(fn ($f) => $f[1], array_filter($fields, fn ($f, $key) => blank($data[$key] ?? null) && array_intersect_assoc($f[0], $data) === $f[0], ARRAY_FILTER_USE_BOTH));
+                if ($item && $new !== []) {
+                    $item->update(['data' => $new + $data]);
+                }
+            }
+        }
+
+        $designStep = 'We study your brand, competitors and current marketing, then decide what to fix first.';
+        $this->fillEkdanta(fn ($q) => $q->where('type', 'ekdanta-process-path'), fn ($row) => isset(((array) $row->data_mobile)['steps'])
+            || (((array) $row->data_desktop)['steps'][1]['text'] ?? null) !== $designStep ? null
+            : ['data_mobile' => (array) $row->data_mobile + ['steps' => [[], ['text' => 'We study your brand, competitors and marketing, then decide what to fix first.'], [], [], []]]]);
     }
 
     /** slug (also its docs/ekdanta-content/legal file) => [title, anchor prefix]. */

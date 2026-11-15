@@ -24,6 +24,7 @@ class PostRequest extends FormRequest
             'user_id' => ['nullable', 'integer', 'exists:users,id'],
             'author_name' => ['nullable', 'string', 'max:100'],
             'excerpt' => ['nullable', 'string', 'max:1000'],
+            'lede' => ['nullable', 'string', 'max:600'],
             'body' => ['nullable', 'string', 'max:120000'],
             'featured_media_id' => ['nullable', 'integer', 'exists:media,id'],
             'gallery_ids' => ['nullable', 'string', 'max:2000', 'regex:/^\d+(,\d+)*$/'],

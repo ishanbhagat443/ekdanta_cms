@@ -213,6 +213,9 @@ class MenuItem extends Model
             return false;
         }
 
-        return request()->is(ltrim(str_replace(url('/'), '', $path), '/') ?: '/');
+        // A page's own address, or one below it (a case study marks Work, an article Blog).
+        $path = ltrim(str_replace(url('/'), '', $path), '/');
+
+        return $path === '' ? request()->is('/') : request()->is($path, $path.'/*');
     }
 }

@@ -101,9 +101,9 @@ trait FieldSchema
     }
 
     /** A list of rows; $fields use the same builders, $default holds the design's rows. */
-    protected function rows(string $key, string $label, array $fields, array $default = [], int $max = 30): array
+    protected function rows(string $key, string $label, array $fields, array $default = [], int $max = 30, bool $device = false): array
     {
-        return ['key' => $key, 'label' => $label, 'type' => 'repeater', 'default' => $default, 'device' => false, 'rules' => ['max:'.$max],
+        return ['key' => $key, 'label' => $label, 'type' => 'repeater', 'default' => $default, 'device' => $device, 'rules' => ['max:'.$max],
             'fields' => array_map(fn ($f) => array_diff_key($f, ['default' => true, 'device' => true, 'hint' => true]), $fields)];
     }
 

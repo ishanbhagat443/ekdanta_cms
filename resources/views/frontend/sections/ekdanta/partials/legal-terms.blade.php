@@ -21,7 +21,7 @@
         <div style="margin-top: auto; display: flex; gap: {{ ek_u(24) }}">
             @foreach ($signs as [$path, $stroke, $who])
                 <div style="flex: 1; display: flex; flex-direction: column; gap: {{ ek_u(6) }}">
-                    <svg viewBox="0 0 140 44" style="width: {{ ek_u(140) }}; height: {{ ek_u(44) }}"><path data-m="lg-sign" pathLength="1" stroke-dasharray="1" style="stroke-dashoffset: 0" d="{{ $path }}" fill="none" stroke="{{ $stroke }}" stroke-width="2.6" stroke-linecap="round"></path></svg>
+                    <svg aria-hidden="true" viewBox="0 0 140 44" style="width: {{ ek_u(140) }}; height: {{ ek_u(44) }}"><path data-m="lg-sign" pathLength="1" stroke-dasharray="1" style="stroke-dashoffset: 0" d="{{ $path }}" fill="none" stroke="{{ $stroke }}" stroke-width="2.6" stroke-linecap="round"></path></svg>
                     <span style="height: {{ ek_u(2) }}; background: var(--tk-ink)"></span>
                     <span style="font-family: 'Poppins', sans-serif; font-weight: 600; font-size: {{ ek_u(13) }}; color: var(--tk-muted)">{{ $who }}</span>
                 </div>

@@ -18,6 +18,12 @@ html, body { overflow-x: clip; }
 .ek-art > [data-ek-fit="L"] { translate: calc(-1 * var(--ek-l, 0px)) var(--ek-y, var(--ek-dy, 0px)); }
 .ek-art > [data-ek-fit="C"] { translate: calc((var(--ek-r, 0px) - var(--ek-l, 0px)) / 2) var(--ek-y, var(--ek-dy, 0px)); }
 .ek-art > [data-ek-fit="R"] { translate: var(--ek-r, 0px) var(--ek-y, var(--ek-dy, 0px)); }
+/* D: a row of parts spread evenly between the left and right pins (--ek-k: 0 … 1, left to right). */
+.ek-art > [data-ek-fit="D"] {
+  translate: calc(var(--ek-k, 0.5) * (var(--ek-l, 0px) + var(--ek-r, 0px)) - var(--ek-l, 0px)) var(--ek-y, var(--ek-dy, 0px));
+}
+/* A wrapper with nothing in flow takes the frame's box, so its absolutely placed parts keep theirs. */
+.ek-art > [data-ek-box] { position: absolute; inset: 0; }
 /* S: a full-frame layer fills the whole screen. SX: a full-width band fills the screen's width. */
 .ek-art > [data-ek-fit="S"] {
   left: calc(-1 * var(--ek-l, 0px)) !important; right: calc(-1 * var(--ek-r, 0px)) !important; width: auto !important;

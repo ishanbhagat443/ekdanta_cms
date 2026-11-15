@@ -130,7 +130,9 @@ class MediaController extends Controller
 
     /**
      * CKEditor upload adapter endpoint. CKEditor 5 "simple upload" posts a
-     * single file field named "upload" and expects {url: ...} back.
+     * single file field named "upload" and expects {url: ...} back. The url
+     * is a path (/uploads/…), not an address: text that keeps it still shows
+     * the picture after the site moves to another host or port.
      */
     public function ckeditorUpload(Request $request): JsonResponse
     {
@@ -148,7 +150,7 @@ class MediaController extends Controller
         return response()->json([
             'uploaded' => 1,
             'fileName' => $media->filename,
-            'url' => $media->url,
+            'url' => parse_url($media->url, PHP_URL_PATH),
         ]);
     }
 }

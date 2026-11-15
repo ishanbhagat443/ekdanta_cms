@@ -109,6 +109,7 @@ class BlogService
             'user_id' => $data['user_id'] ?? $userId,
             'author_name' => $data['author_name'] ?? null,
             'excerpt' => $data['excerpt'] ?? null,
+            'lede' => $data['lede'] ?? null,
             'body' => $data['body'] ?? null,
             'featured_media_id' => $data['featured_media_id'] ?? null,
             'status' => $status,

@@ -73,14 +73,14 @@ class PageFinderSection extends EkdantaSection
     /**
      * What the search box looks through: published pages (not the 404,
      * thank-you or template pages), services with their own page and live
-     * posts. Each entry: kind, title, address, extra words to match.
+     * posts; in a preview, the draft pages and posts too. Each entry: kind, title, address, extra words to match.
      *
      * @return list<array{k: string, t: string, u: string, w: string}>
      */
     public static function index(): array
     {
         $hidden = PageRoles::hiddenFromSitemap();
-        $pages = Page::query()->where('status', Page::STATUS_PUBLISHED)->with('seoMeta')->orderBy('id')->get()
+        $pages = Page::query()->when(! gsm_previewing(), fn ($q) => $q->where('status', Page::STATUS_PUBLISHED))->with('seoMeta')->orderBy('id')->get()
             ->reject(fn (Page $p) => in_array($p->id, $hidden, true) || $p->setting('template_for'))
             ->map(fn (Page $p) => ['k' => 'page', 't' => $p->title, 'u' => url($p->isHomePage() ? '/' : '/'.$p->slug),
                 'w' => trim($p->seoMeta?->meta_keywords.' '.$p->seoMeta?->meta_description)]);

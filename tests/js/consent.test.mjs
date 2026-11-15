@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import initConsent, { choice } from '../../resources/js/frontend/consent.js';
 
 const page = (reload = '0') => {
-    const dom = new JSDOM(`<!doctype html><body>
+    const dom = new JSDOM(`<!doctype html><body><main id="main" tabindex="-1"></main>
         <button type="button" data-cookie-settings>Cookie settings</button>
         <script type="text/plain" data-tracking data-x="1">window.tracked = true;</script>
         <div data-cookie-bar data-reload="${reload}" hidden>
@@ -17,6 +17,15 @@ const page = (reload = '0') => {
     initConsent(dom.window.document, win);
     return { doc: dom.window.document, win };
 };
+
+test('a choice made from the keyboard on the first visit leaves focus in the main content', () => {
+    const { doc } = page();
+    const bar = doc.querySelector('[data-cookie-bar]');
+    bar.hidden = false;
+    doc.querySelector('[data-cookie-choice="necessary"]').focus();
+    doc.querySelector('[data-cookie-choice="necessary"]').click();
+    assert.equal(doc.activeElement.id, 'main');
+});
 
 test('"Cookie settings" brings the bar back and moves focus into it', () => {
     const { doc } = page();

@@ -163,6 +163,11 @@ class KnownBugsRegressionTest extends TestCase
         $page->assertSee('gsm-site-header__nav d-none d-md-flex d-lg-flex', false);
         $page->assertSee('<dialog id="gsm-nav-overlay"', false);
         $page->assertSee('data-gsm-menu-open', false);
+        // The open menu keeps the header bar on top; its button closes the menu and takes focus;
+        // each link ends in a decorative arrow.
+        $dialog = \Illuminate\Support\Str::after($page->getContent(), '<dialog id="gsm-nav-overlay"');
+        $this->assertMatchesRegularExpression('/gsm-nav-overlay__head[^"]*".*gsm-site-header__brand.*aria-label="Close menu" data-gsm-menu-close autofocus/s', $dialog);
+        $this->assertStringContainsString('<span class="gsm-nav-overlay__arrow" aria-hidden="true">→</span>', $dialog);
 
         $this->actingAs($this->superAdmin())->put('/cms/header-builder', [
             'nav_style' => ['desktop' => 'sideways'],

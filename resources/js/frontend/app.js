@@ -352,17 +352,24 @@ document.querySelectorAll('[data-live-search]').forEach(function (searchInput) {
 
 // Full-screen menu (Header Builder → Navigation style). A modal <dialog>:
 // the browser traps focus inside, closes it on Esc and returns focus to the
-// menu button. Following a link closes it, which also covers #anchors on the
-// same page.
+// menu button. It draws the header bar on top, its button (autofocus) now
+// closing the menu. Following a link closes it, which also covers #anchors
+// on the same page.
 document.querySelectorAll('[data-gsm-menu-open]').forEach((button) => {
     const dialog = document.getElementById(button.getAttribute('aria-controls'));
     if (!dialog || typeof dialog.showModal !== 'function') return;
+    const openLabel = button.getAttribute('aria-label');
+    const closeLabel = dialog.querySelector('[data-gsm-menu-close]')?.getAttribute('aria-label') || openLabel;
 
     button.addEventListener('click', () => {
         dialog.showModal();
         button.setAttribute('aria-expanded', 'true');
+        button.setAttribute('aria-label', closeLabel);
     });
-    dialog.addEventListener('close', () => button.setAttribute('aria-expanded', 'false'));
+    dialog.addEventListener('close', () => {
+        button.setAttribute('aria-expanded', 'false');
+        button.setAttribute('aria-label', openLabel);
+    });
     dialog.querySelectorAll('a, [data-gsm-menu-close]').forEach((el) => el.addEventListener('click', () => dialog.close()));
 });
 

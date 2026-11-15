@@ -37,6 +37,36 @@ class EkdantaSectionsTest extends TestCase
         return $page;
     }
 
+    public function test_phones_can_word_one_process_step_differently_and_keep_the_rest(): void
+    {
+        $this->seed(\Database\Seeders\RoleSeeder::class);
+        $admin = \App\Models\User::factory()->create(['is_active' => true]);
+        $admin->assignRole(config('gsm.roles.super_admin'));
+        $page = $this->page('services', ['ekdanta-process-path']);
+        $section = $page->sections()->sole();
+
+        // The Mobile tab posts every row; only the field that was filled is kept.
+        $rows = array_fill(0, 5, ['title' => '', 'text' => '']);
+        $rows[1]['text'] = 'Shorter on phones.';
+        $this->actingAs($admin)->putJson("/cms/sections/{$section->id}", ['device' => 'mobile', 'data' => ['steps' => $rows]])->assertOk();
+
+        $section->refresh();
+        $this->assertSame([[], ['text' => 'Shorter on phones.'], [], [], []], $section->data_mobile['steps']);
+        $phone = $section->dataFor('mobile')['steps'];
+        $this->assertSame(['title' => 'Audit and strategy', 'text' => 'Shorter on phones.'], $phone[1], 'the title stays the desktop one');
+        $this->assertSame($section->dataFor('desktop')['steps'][0], $phone[0]);
+        $this->assertSame($phone, $section->dataFor('tablet')['steps'], 'tablets follow the phone');
+
+        // The Mobile tab shows the same rows, the desktop words in grey.
+        $html = $this->actingAs($admin)->get("/cms/pages/{$page->id}/edit")->assertOk()->getContent();
+        $this->assertStringContainsString('placeholder="Same as Desktop: Audit and strategy"', $html);
+        $this->assertStringContainsString('name="data[steps][1][text]"', $html);
+
+        // Empty everything again: phones use the desktop steps.
+        $this->actingAs($admin)->putJson("/cms/sections/{$section->id}", ['device' => 'mobile', 'data' => ['steps' => array_fill(0, 5, ['title' => '', 'text' => ''])]])->assertOk();
+        $this->assertArrayNotHasKey('steps', (array) $section->fresh()->data_mobile);
+    }
+
     public function test_every_motion_default_is_valid_as_written(): void
     {
         $presets = SectionMotion::presets();
@@ -222,6 +252,14 @@ class EkdantaSectionsTest extends TestCase
         $this->assertNotContains('Secret draft', $titles, 'drafts stay out');
         $this->assertNotContains('Lost', $titles, 'the 404 page itself is not a destination');
         $this->assertStringContainsString(rawurlencode(' '.url('/no-such-page')).'"', $html, 'the WhatsApp report names the address that failed');
+
+        // An editor's preview of the 404 page searches the draft pages too.
+        \Spatie\Permission\Models\Permission::findOrCreate('pages.manage', 'web');
+        $editor = \App\Models\User::factory()->create(['is_active' => true]);
+        $editor->givePermissionTo('pages.manage');
+        $html = $this->actingAs($editor)->get('/lost?preview=1')->assertOk()->getContent();
+        preg_match('/<script type="application\/json" data-finder-index>(.*?)<\/script>/s', $html, $m);
+        $this->assertContains('Secret draft', array_column(json_decode($m[1], true), 't'));
     }
 
     public function test_the_case_study_template_shows_its_case_and_links_to_the_next(): void
@@ -293,7 +331,12 @@ class EkdantaSectionsTest extends TestCase
             ->assertSee('<a href="#h-5">Start small, then build</a>', false)
             ->assertSee('role="columnheader"', false)
             ->assertSee('?search=B2B%20marketing', false)
+            ->assertSee('A brochure tells buyers what you make. A reel shows them.') // the lede, longer than the cards' excerpt
             ->getContent();
+
+        $post = \App\Models\Post::query()->where('slug', 'why-your-factory-needs-reels-not-just-brochures')->sole();
+        $post->update(['lede' => null]);
+        $this->get('/blog/why-your-factory-needs-reels-not-just-brochures')->assertSee(e($post->autoExcerpt(40)), false); // no lede: the excerpt
 
         // Keep reading: the article's related ones, in their order.
         $more = substr($html, (int) strpos($html, 'ek-keep-reading'));

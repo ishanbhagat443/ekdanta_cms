@@ -98,6 +98,15 @@ class TemplatesTest extends TestCase
         $this->get('/blog')->assertOk()->assertSee('Reels for factories')->assertDontSee('Built blog');
         $this->get('/blog/reels-for-factories')->assertOk()->assertDontSee('Article template');
 
+        // An editor's preview shows the draft blog page, and draft posts in the lists built from posts.
+        Post::create(['title' => 'Draft about reels', 'slug' => 'draft-about-reels', 'body' => 'x', 'status' => Post::STATUS_DRAFT]);
+        $blog->sections()->create(['type' => 'ekdanta-article-grid', 'name' => 'Grid', 'sort_order' => 1, 'is_active' => true,
+            'data_desktop' => app(\App\Services\SectionTypes\SectionTypeRegistry::class)->find('ekdanta-article-grid')->defaults()]);
+        $this->assertSame(['Reels for factories'], Post::query()->live()->pluck('title')->all(), 'outside a preview, drafts stay out');
+        $this->actingAs($this->admin())->get('/blog?preview=1')->assertOk()->assertSee('Built blog')->assertSee('Draft about reels');
+        auth()->logout();
+        $this->get('/blog?preview=1')->assertOk()->assertDontSee('Built blog')->assertDontSee('Draft about reels');
+
         // Published, a page at /blog and the page marked as the article template take over.
         $blog->update(['status' => Page::STATUS_PUBLISHED]);
         $template->update(['status' => Page::STATUS_PUBLISHED]);

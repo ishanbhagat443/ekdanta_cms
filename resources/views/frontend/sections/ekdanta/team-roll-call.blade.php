@@ -32,13 +32,13 @@
                                 @if ($mob)
                                     <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: {{ ek_u(1) }}">
                                         <span style="font-family: 'Poppins', sans-serif; font-weight: 800; font-size: max({{ ek_u(17) }}, 0.8125rem); line-height: 1.15; letter-spacing: -0.03em">{{ $role->title }}</span>
-                                        <span style="font-size: max({{ ek_u(12.5) }}, 0.8125rem); line-height: 1.2; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ $role->get('description') }}</span>
+                                        <span style="font-size: max({{ ek_u(12.5) }}, 0.8125rem); line-height: 1.2; opacity: 0.85; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden">{{ $role->get('description') }}</span>
                                     </span>
                                 @else
                                     <span style="font-family: 'Poppins', sans-serif; font-weight: 800; font-size: max({{ ek_u(30) }}, 0.8125rem); letter-spacing: -0.035em">{{ $role->title }}</span>
                                     <span style="margin-left: auto; font-size: max({{ ek_u(17) }}, 0.8125rem); opacity: 0.85">{{ $role->get('description') }}</span>
                                 @endif
-                                <span aria-hidden="true" class="ek-team-arrow" style="width: {{ ek_u($v([44, 36])) }}; height: {{ ek_u($v([44, 36])) }}; flex-shrink: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width: {{ ek_u($v([18, 16])) }}; height: {{ ek_u($v([18, 16])) }}">{!! $arrow !!}</svg></span>
+                                <span aria-hidden="true" class="ek-team-arrow" style="width: {{ ek_u($v([44, 36])) }}; height: {{ ek_u($v([44, 36])) }}; flex-shrink: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width: {{ ek_u($v([18, 16])) }}; height: {{ ek_u($v([18, 16])) }}">{!! $arrow !!}</svg></span>
                             </li>
                         @endforeach
                     </ol>

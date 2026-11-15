@@ -87,8 +87,8 @@
     @endif
 
     {{-- Builder preview only: click-to-edit on the page itself. Never sent
-         to a public visitor — see gsm_inline_editing(). --}}
-    @if (gsm_inline_editing())
+         to a public visitor — see gsm_previewing(). --}}
+    @if (gsm_previewing())
         <link href="{{ asset('css/inline-edit.css') }}?v={{ gsm_version() }}" rel="stylesheet">
         <script src="{{ asset('js/gsm-inline-edit.js') }}?v={{ gsm_version() }}" defer></script>
     @endif

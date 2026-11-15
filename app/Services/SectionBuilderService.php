@@ -82,11 +82,8 @@ class SectionBuilderService
             } else {
                 $allowed = $type->deviceKeys();
                 $sparse = array_intersect_key($payload, array_flip($allowed));
-                // Keep only real overrides; empty string/null = inherit desktop.
-                $attributes['data_'.$device] = array_filter(
-                    $sparse,
-                    fn ($v) => $v !== null && $v !== ''
-                );
+                // Keep only real overrides; an empty field inherits.
+                $attributes['data_'.$device] = Section::filled($sparse);
             }
         }
 

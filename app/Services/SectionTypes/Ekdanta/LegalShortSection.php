@@ -61,4 +61,12 @@ class LegalShortSection extends EkdantaSection
             $this->colour('card_bg', 'Cards', $d['card_bg']),
         ];
     }
+
+    /** Screen fit: the four cards are one row, spread evenly across a wide screen (the Laptop boards). */
+    public function fitParts(): array
+    {
+        return [
+            '.ek-comp--d [data-m^="ls-card-"]' => 'D',
+        ];
+    }
 }

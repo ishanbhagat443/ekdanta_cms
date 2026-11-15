@@ -64,6 +64,7 @@ class GlobalBlockController extends Controller
             'block' => $block,
             'type' => $this->registry->find($block->type),
             'categories' => GlobalBlockCategory::orderBy('sort_order')->orderBy('name')->get(),
+            'menus' => app(\App\Repositories\Contracts\MenuRepositoryInterface::class)->allMenus(), // a block's menu fields (Finale: footer links)
         ]);
     }
 
@@ -130,7 +131,7 @@ class GlobalBlockController extends Controller
             } else {
                 $allowed = $type->deviceKeys();
                 $sparse = array_intersect_key((array) $request->input('data'), array_flip($allowed));
-                $payload['data_'.$device] = array_filter($sparse, fn ($v) => $v !== null && $v !== '');
+                $payload['data_'.$device] = GlobalBlock::filled($sparse);
             }
         }
 

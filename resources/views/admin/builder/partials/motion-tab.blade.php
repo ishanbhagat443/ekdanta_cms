@@ -16,7 +16,7 @@
     $parts = array_values(array_unique(['@self', ...$type->motionParts()]));
     $base = fn ($device) => match ($device) {
         'mobile' => isset($defaults['mobile']) ? 'the phone design' : 'Desktop',
-        'tablet' => isset($defaults['tablet']) ? 'the tablet design' : (isset($defaults['mobile']) ? 'Mobile' : 'Desktop'),
+        'tablet' => isset($defaults['tablet']) ? 'the tablet design' : (isset($defaults['mobile']) ? 'the phone design' : 'Desktop'),
         default => 'the design',
     };
     $json = fn ($value) => $value === null || $value === [] ? '' : json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

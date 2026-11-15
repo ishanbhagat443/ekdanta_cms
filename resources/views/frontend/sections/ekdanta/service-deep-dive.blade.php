@@ -47,7 +47,7 @@
                                 </div>
                                 <div data-deep="text" style="position: absolute; left: {{ ek_u($v([96, 24])) }}; top: {{ ek_u($v([262, 152])) }}; width: {{ ek_u($v([640, 342])) }}">
                                     <p style="margin: 0; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: max({{ ek_u($v([30, 17])) }}, 0.8125rem); letter-spacing: {{ $v([-0.03, -0.02]) }}em; color: {{ $line }}">{{ $group->get('hinglish') }}</p>
-                                    <p style="margin: {{ ek_u($v([10, 4])) }} 0 0; {{ $mob ? '' : 'width: '.ek_u(600).';' }} font-size: max({{ ek_u($v([19, 13.5])) }}, 0.8125rem); line-height: {{ $v([1.5, 1.42]) }}; color: {{ $group->get('deep_text') ?: $ink }}">{{ $group->get('description') }}</p>
+                                    <p style="margin: {{ ek_u($v([10, 4])) }} 0 0; {{ $mob ? '' : 'width: '.ek_u(600).';' }} font-size: max({{ ek_u($v([19, 13.5])) }}, 0.8125rem); line-height: {{ $v([1.5, 1.42]) }}; color: {{ $group->get('deep_text') ?: $ink }}">{{ ($group->get('deep_description') ?: $group->get('description')) }}</p>
                                 </div>
 
                                 @unless ($mob)

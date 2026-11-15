@@ -7,7 +7,7 @@
 @php
     $d = $section->viewData('desktop');
     $m = $section->viewData('mobile');
-    $steps = array_values(array_filter((array) ($d['steps'] ?? []), fn ($s) => ($s['title'] ?? '') !== ''));
+    $stepsOf = fn (array $t) => array_values(array_filter((array) ($t['steps'] ?? []), fn ($s) => ($s['title'] ?? '') !== ''));
     $mark = media_ref($d['mark'] ?? null);
     $paths = [
         'desktop' => 'M96 560 C115.0 570.0, 148.5 631.7, 210 620 C271.5 608.3, 380.0 490.0, 465 490 C550.0 490.0, 635.0 620.0, 720 620 C805.0 620.0, 890.0 490.0, 975 490 C1060.0 490.0, 1168.5 608.3, 1230 620 C1291.5 631.7, 1325.0 570.0, 1344 560',
@@ -18,6 +18,7 @@
 <div class="ek ek-process-path" id="{{ $d['anchor'] ?: 's-process' }}">
     @foreach ($section->comps($d, $m) as $comp => $t)
         @php
+            $steps = $stepsOf($t); // phones may word a step differently (Mobile tab)
             $mob = $comp !== 'desktop';
             $v = fn (array $pair) => $mob ? $pair[1] : $pair[0];
             [$w, $h] = $v([[1440, 900], [390, 844]]);

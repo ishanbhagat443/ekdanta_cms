@@ -19,11 +19,11 @@ class PageController extends Controller
     {
     }
 
-    public function home(Request $request): View
+    public function home(): View
     {
         // The page marked as home (published, or any state in a preview);
         // sites that never marked one keep using the "home" slug.
-        $previewing = $this->previewing($request);
+        $previewing = gsm_previewing();
         $page = PageRoles::page('home', ! $previewing) ?? ($previewing ? Page::query()->where('slug', 'home')->first() : null);
         $payload = $previewing && $page ? $this->renderer->livePayloadFor($page) : $this->renderer->payloadFor($page->slug ?? 'home');
 
@@ -34,7 +34,7 @@ class PageController extends Controller
     public function show(Request $request, string $slug): View|RedirectResponse
     {
         // Admins may preview drafts with ?preview=1 (uncached).
-        if ($this->previewing($request)) {
+        if (gsm_previewing()) {
             $page = Page::query()->where('slug', $slug)->firstOrFail();
             $payload = $this->renderer->livePayloadFor($page);
 
@@ -64,7 +64,7 @@ class PageController extends Controller
      */
     public function template(Request $request, string $slug, string $template): View|\Symfony\Component\HttpFoundation\Response
     {
-        $previewing = $this->previewing($request);
+        $previewing = gsm_previewing();
         $page = Templates::page($template, ! $previewing);
 
         if ($page === null && $template === 'post') {
@@ -100,10 +100,5 @@ class PageController extends Controller
         ));
 
         return view('frontend.pages.show', ['page' => $page, 'sections' => $sections, 'isHome' => $isHome]);
-    }
-
-    private function previewing(Request $request): bool
-    {
-        return $request->boolean('preview') && ($request->user()?->can('pages.manage') ?? false);
     }
 }

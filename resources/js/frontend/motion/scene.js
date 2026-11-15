@@ -46,6 +46,13 @@ export function leaves(track) {
     return props.length > 0 && props.every(([k, v]) => Array.isArray(v) && drawn(k, v[0])) && props.some(([k, v]) => !drawn(k, v[v.length - 1]));
 }
 
+/** Screen y of an element's box as laid out, before any transform (offsets ignore transforms). */
+export function layoutTop(el) {
+    let y = 0;
+    for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
+    return y - window.scrollY;
+}
+
 /** Design px → screen px, for plain numbers on length properties. */
 export function scaleKeyframes(value, u, key = '') {
     if (Array.isArray(value)) return value.map((v) => scaleKeyframes(v, u, key));
@@ -216,8 +223,10 @@ export class Scene {
             }
             // A child renders its start state only once the playhead has
             // passed it, so run to the end and back now (same frame, no paint).
+            // Reduced motion stays at the end: the finished layout shows at
+            // once, before the section's first scroll update.
             tl.seek(tl.duration);
-            tl.seek(0);
+            if (!this.env.reduced) tl.seek(0);
             this.timeline = tl;
         }
 
@@ -268,7 +277,7 @@ export class Scene {
     wire() {
         const reduced = this.env.reduced;
         const on = { signal: this.abort.signal };
-        this.observers = [];
+        this.entering = [];
         for (const item of this.timed) {
             const { track: t, anim, targets } = item;
             const run = (a, back = false) => {
@@ -288,16 +297,9 @@ export class Scene {
             } else if (t.trigger === 'enter') {
                 if (reduced) { all.forEach((a) => a && a.seek(a.duration)); continue; }
                 // Each part plays as it comes into view (a tall grid fills in
-                // row by row); parts that arrive together keep the stagger.
-                const io = new IntersectionObserver((entries) => {
-                    const shown = entries.filter((e) => e.isIntersecting).map((e) => targets.indexOf(e.target)).sort((x, y) => x - y);
-                    shown.forEach((i, k) => {
-                        setTimeout(() => run(all[i]), k * (t.stagger || 0));
-                        if (t.once !== false) io.unobserve(targets[i]);
-                    });
-                }, { rootMargin: '0px 0px -80px 0px' });
-                targets.forEach((e) => io.observe(e));
-                this.observers.push(io);
+                // row by row): see enter(), run on every scroll update.
+                item.waiting = targets.map(() => true);
+                this.entering.push(item);
             } else if (t.trigger === 'hover' || t.trigger === 'click') {
                 targets.forEach((e, i) => {
                     const a = anim ? anim[i] : null;
@@ -324,7 +326,45 @@ export class Scene {
         this.travel = (travel > 0 ? travel : this.el.offsetHeight) || 1;
     }
 
+    /**
+     * Enter tracks: play each part as the box it has before any transform
+     * comes into view (80 px above the screen's bottom), so a part that
+     * starts off screen, outside its stage or at zero size still plays.
+     * Parts that arrive together keep the stagger; `once: false` plays
+     * again after the part has left the screen.
+     */
+    enter() {
+        const bottom = window.innerHeight - 80;
+        for (const item of this.entering) {
+            const { track: t, anim, targets, waiting } = item;
+            let k = 0;
+            targets.forEach((e, i) => {
+                const top = layoutTop(e);
+                const seen = top < bottom && top + e.offsetHeight > 0;
+                if (seen && waiting[i]) {
+                    waiting[i] = false;
+                    setTimeout(() => item.run(anim?.[i]), k++ * (t.stagger || 0));
+                } else if (!seen && t.once === false) {
+                    waiting[i] = true;
+                }
+            });
+        }
+    }
+
+    /** Keyboard focus: a part that plays as it comes into view shows its finished state at once. */
+    reveal(target) {
+        for (const { anim, targets, waiting } of this.entering) {
+            targets.forEach((e, i) => {
+                if (!waiting[i] || !(e.contains(target) || target.contains(e))) return;
+                waiting[i] = false;
+                if (anim?.[i]) anim[i].seek(anim[i].duration);
+                else e.style.animation = 'none'; // a CSS-keyframe track: its drawn state
+            });
+        }
+    }
+
     update(scrollY) {
+        if (this.entering.length) this.enter();
         const px = (scrollY - this.top) / this.scale;
         const p = clamp((scrollY - this.top) / this.travel);
         const s = this.state;
@@ -400,7 +440,6 @@ export class Scene {
 
     destroy() {
         this.abort.abort();
-        this.observers.forEach((io) => io.disconnect());
         for (const { anim, targets } of this.timed) {
             anim?.forEach((a) => a.revert());
             if (!anim) targets.forEach((e) => { e.style.animation = ''; });

@@ -17,13 +17,13 @@ if (! function_exists('gsm_version')) {
     }
 }
 
-if (! function_exists('gsm_inline_editing')) {
+if (! function_exists('gsm_previewing')) {
     /**
-     * True when this render is the builder's preview AND the viewer may edit
-     * pages — the only situation where the front end should ship inline-edit
-     * hooks. A public visitor never receives them.
+     * True when this render is a preview (?preview=1) AND the viewer may edit
+     * pages: drafts (pages, posts) show, and the inline-edit hooks ship. A
+     * public visitor never gets either.
      */
-    function gsm_inline_editing(): bool
+    function gsm_previewing(): bool
     {
         $request = request();
 
