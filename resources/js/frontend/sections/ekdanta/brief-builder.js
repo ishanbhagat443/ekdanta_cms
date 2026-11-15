@@ -5,8 +5,9 @@
  * field's WhatsApp sentence). Tapping it saves the brief first (a
  * keepalive POST, so the save survives the tab switch), then lets the link
  * open WhatsApp, and the card turns to "sent". Send stays disabled, with the
- * reason in a live hint, until the last step's details are in and its
- * consent box is ticked. Without JS the whole form shows and posts normally.
+ * reason in a live hint, until the last step's details are in (a whole
+ * phone number: FormField::PHONE_PATTERN) and its consent box is ticked.
+ * Without JS the whole form shows and posts normally.
  */
 export function message(form) {
     const data = new FormData(form);
@@ -61,7 +62,7 @@ function init(card) {
             send.href = number ? `https://wa.me/${number}?text=${encodeURIComponent(message(form))}` : '#';
             const box = missing(steps[step]);
             send.setAttribute('aria-disabled', String(!!box));
-            if (hint) hint.textContent = box ? hint.dataset[box.type === 'checkbox' ? 'consent' : 'details'] : '';
+            if (hint) hint.textContent = box ? hint.dataset[box.type === 'checkbox' ? 'consent' : box.type === 'tel' && box.value.trim() ? 'phone' : 'details'] : '';
         }
         if (focus) steps[step].querySelector('input, textarea')?.focus({ preventScroll: true });
     };

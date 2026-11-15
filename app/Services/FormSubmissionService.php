@@ -26,7 +26,7 @@ class FormSubmissionService
 
             $fieldRules = array_merge($fieldRules, match ($field->type) {
                 'email' => ['email:rfc,strict', 'max:191'],
-                'phone' => ['string', 'max:30', 'regex:/^[+\d\s\-()]+$/'],
+                'phone' => ['string', 'max:30', 'regex:/^'.FormField::PHONE_PATTERN.'$/'],
                 'date' => ['date'],
                 'textarea' => ['string', 'max:5000'],
                 'select', 'radio' => ['string', 'in:'.implode(',', (array) $field->options)],
@@ -61,7 +61,8 @@ class FormSubmissionService
         $validated = Validator::make(
             $request->all(),
             $this->validationRules($form),
-            $form->fields->where('type', 'consent')->mapWithKeys(fn (FormField $f) => [$f->name.'.required' => 'Tick the box above to send.'])->all(),
+            $form->fields->where('type', 'consent')->mapWithKeys(fn (FormField $f) => [$f->name.'.required' => 'Tick the box above to send.'])->all()
+                + $form->fields->where('type', 'phone')->mapWithKeys(fn (FormField $f) => [$f->name.'.regex' => FormField::PHONE_HINT])->all(),
             $this->attributeNames($form)
         )->validate();
 

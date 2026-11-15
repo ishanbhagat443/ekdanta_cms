@@ -44,6 +44,27 @@
     }
 
     .ek-case-progress { transform: scaleX(calc(var(--f) / max(1, var(--count) - 1))); }
+
+    // Any number of cases: the index keeps its box (desktop: down to 870 of 900; phones:
+    // the row, out to the screen's right gap, pills down to 40 px) and the engine scrolls
+    // it to the current case (scene.js). The padding holds the focus ring; the edges fade
+    // only what has scrolled past them.
+    .ek-case-index { position: relative; box-sizing: content-box; overflow: hidden; }
+    .ek-comp--d .ek-case-index {
+        max-height: calc(678 * var(--u)); // + 48 padding: 144 → 870
+        margin: calc(-24 * var(--u)) -12px 0;
+        padding: calc(24 * var(--u)) 12px;
+        mask-image: linear-gradient(transparent, #000 calc(24 * var(--u)), #000 calc(100% - 24 * var(--u)), transparent);
+    }
+    :is(.ek-comp--m, .ek-comp--t) .ek-case-index {
+        width: calc(342 * var(--ux, var(--u)) + var(--ek-r, 0px));
+        margin: -12px;
+        padding: 12px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+        .ek-case-tab { min-width: min(40px, calc(48 * var(--u))); }
+    }
 }
 
 // Short phones (360 × 640): text at its minimum size makes each case's text

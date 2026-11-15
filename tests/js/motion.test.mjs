@@ -245,3 +245,40 @@ test('an enter track inside a scaled group plays when the part shows, not where 
     s.enter();
     assert.equal(s.entering[0].waiting[0], false, 'on screen at 100 + 1000 × 0.55 = 650 (< 900 − 80): it plays');
 });
+
+test('a steps list longer than its box scrolls the current item to its middle', () => {
+    const el = section('<ol data-m="list"><li>one</li><li>two</li><li>three</li></ol>');
+    const list = el.querySelector('ol'), items = el.querySelectorAll('li');
+    let tall = 300;
+    Object.defineProperty(list, 'scrollHeight', { get: () => tall });
+    Object.defineProperty(list, 'clientHeight', { value: 120 });
+    items.forEach((li, i) => { Object.defineProperty(li, 'offsetTop', { value: i * 100 }); Object.defineProperty(li, 'offsetHeight', { value: 100 }); });
+    let to = null;
+    list.scrollTo = (o) => { to = o; };
+    const s = scene(el, { steps: { part: 'list', range: [0, 200], dwell: 0.2 } });
+    s.update(200);
+    assert.equal(to?.top, 200 - (120 - 100) / 2, 'item 3 (at 200) centred in the 120 px box');
+
+    to = null;
+    tall = 120; // all fit: the list is left alone
+    s.update(0);
+    assert.equal(to, null);
+});
+
+test('while on screen, a part carried into view without a scroll still enters', async () => {
+    const el = section('<div data-m="chip">Quote</div>');
+    const chip = el.querySelector('[data-m="chip"]');
+    let top = 2000; // below the screen, inside a card that has not slid in yet
+    Object.defineProperty(chip, 'offsetTop', { get: () => top });
+    Object.defineProperty(chip, 'offsetHeight', { value: 40 });
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    const s = scene(el, { tracks: [{ part: 'chip', trigger: 'enter', keyframes: { opacity: [0, 1] }, duration: 1, ease: 'linear' }] });
+    s.setOnScreen(true);
+    s.enter();
+    assert.equal(s.entering[0].waiting[0], true);
+
+    top = 400; // the card slides in: no scroll event
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(s.entering[0].waiting[0], false, 'found within 250 ms');
+    s.setOnScreen(false);
+});

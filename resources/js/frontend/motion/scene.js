@@ -414,6 +414,15 @@ export class Scene {
                     if (i === index) item.setAttribute('aria-current', 'step');
                     else item.removeAttribute('aria-current');
                 });
+                // A list longer than its box (more items than fit) keeps the current one centred in it.
+                const cur = items[index];
+                if (cur && (part.scrollHeight > part.clientHeight + 1 || part.scrollWidth > part.clientWidth + 1)) {
+                    part.scrollTo({
+                        top: cur.offsetTop - (part.clientHeight - cur.offsetHeight) / 2,
+                        left: cur.offsetLeft - (part.clientWidth - cur.offsetWidth) / 2,
+                        behavior: this.env.reduced ? 'instant' : 'smooth',
+                    });
+                }
                 for (const item of this.timed) {
                     if (item.track.trigger !== 'state') continue;
                     (item.anim || [null]).forEach((a) => item.run(a, item.track.step !== index));
@@ -443,9 +452,15 @@ export class Scene {
         }
     }
 
-    /** Pause/resume loops while the section is off screen. */
+    /**
+     * Pause/resume loops while the section is off screen. While it is on screen
+     * and a part still waits to enter, look again every 250 ms: a card that
+     * slides in carries its parts into view without a scroll.
+     */
     setOnScreen(on) {
         this.el.classList.toggle('ek-offscreen', !on);
+        clearInterval(this.ticker);
+        this.ticker = on && this.entering.length ? setInterval(() => this.enter(), 250) : 0;
         for (const { track, anim } of this.timed) {
             if (track.trigger === 'loop' && anim && !this.env.reduced) anim.forEach((a) => (on ? a.play() : a.pause()));
         }
@@ -453,6 +468,7 @@ export class Scene {
 
     destroy() {
         this.abort.abort();
+        clearInterval(this.ticker);
         for (const { anim, targets } of this.timed) {
             anim?.forEach((a) => a.revert());
             if (!anim) targets.forEach((e) => { e.style.animation = ''; });

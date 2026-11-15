@@ -394,7 +394,7 @@ class EkdantaSectionsTest extends TestCase
         $this->assertStringContainsString('We only use them to reply.', $phone);
         $this->assertStringContainsString('data-brief-summary', $wide);
         $this->assertStringNotContainsString('data-brief-summary', $phone);
-        $this->assertStringContainsString('aria-live="polite" data-brief-hint data-details="Add your name and phone number to send." data-consent="Tick the box above to send."', $html);
+        $this->assertStringContainsString('aria-live="polite" data-brief-hint data-details="Add your name and phone number to send." data-phone="Add a 10-digit mobile number, or + and your country code." data-consent="Tick the box above to send."', $html);
         $this->assertStringContainsString('Company or brand <span style="font-weight: 500; color: var(--tk-muted)">(optional)</span>', $html);
         $this->assertSame(2, preg_match_all('/name="(your_name|phone_number)" id="b-\1-d" placeholder="" required/', $wide));
     }

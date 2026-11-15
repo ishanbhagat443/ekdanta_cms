@@ -11,6 +11,15 @@ class FormField extends Model
 {
     public const TYPES = ['text', 'email', 'phone', 'select', 'radio', 'checkbox', 'consent', 'date', 'textarea', 'file', 'hidden'];
 
+    /**
+     * A phone number: 10 digits, or + and 8–15 digits (country code first), with spaces,
+     * brackets, dots or dashes between them. For the server (anchored) and the browser's
+     * pattern attribute, which compiles with the v flag: punctuation in a class is escaped.
+     */
+    public const PHONE_PATTERN = '(?:\+(?:[\s\(\)\.\-]*\d){8,15}|(?:[\s\(\)\.\-]*\d){10})[\s\(\)\.\-]*';
+
+    public const PHONE_HINT = 'Add a 10-digit mobile number, or + and your country code.';
+
     /** What a ticked consent box posts: the wording it showed ("short" on phones). */
     public const CONSENT_VALUES = ['1', 'wide', 'short'];
 

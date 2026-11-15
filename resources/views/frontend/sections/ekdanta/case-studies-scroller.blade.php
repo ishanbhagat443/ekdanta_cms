@@ -4,6 +4,7 @@
     big number, the story and its chips all follow --ek-f in CSS
     (_case-studies-scroller.scss). Scroll tracks bring the first case in.
     Phones (no design): numbered index on top, picture, then the story.
+    An index longer than its box keeps the current case in view (scene.js).
 --}}
 @php
     $d = $section->viewData('desktop');
@@ -37,10 +38,10 @@
                         <span aria-hidden="true" class="ek-case-bignum" style="--i: {{ $i }}; position: absolute; right: {{ ek_u($v([40, 10])) }}; bottom: {{ ek_u($v([-90, -40])) }}; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: {{ ek_u($v([380, 180])) }}; line-height: 1; letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: {{ ek_u(2) }} rgba(255,255,255,0.12)">{{ $num($i) }}</span>
                     @endforeach
 
-                    <p data-m="wc-eyebrow" style="position: absolute; left: {{ ek_x($v([96, 24])) }}; top: {{ ek_u($v([112, 80])) }}; margin: 0; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u($v([14, 12])) }}, {{ $v(['0.8125rem', '0.75rem']) }}); letter-spacing: 0.12em; color: rgba(255,255,255,0.7)">{!! $eyebrow !!}</p>
+                    <p data-m="wc-eyebrow" style="position: absolute; left: {{ ek_x($v([96, 24])) }}; top: {{ $mob ? ek_u(80) : 'max('.ek_u(112).', 96px)' }}; margin: 0; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u($v([14, 12])) }}, {{ $v(['0.8125rem', '0.75rem']) }}); letter-spacing: 0.12em; color: rgba(255,255,255,0.7)">{!! $eyebrow !!}</p>
 
                     <div data-m="wc-index-in" style="position: absolute; left: {{ ek_x($v([96, 24])) }}; top: {{ ek_u($v([168, 108])) }}">
-                        <div data-m="wc-index" style="display: flex; {{ $mob ? 'gap: '.ek_u(6) : 'flex-direction: column; gap: '.ek_u(6).'; width: '.ek_x(280) }}">
+                        <div data-m="wc-index" class="ek-case-index" style="display: flex; {{ $mob ? 'gap: '.ek_u(6) : 'flex-direction: column; gap: '.ek_u(6).'; width: '.ek_x(280) }}">
                             @foreach ($cases as $i => $case)
                                 @if ($mob)
                                     <button type="button" class="ek-case-tab {{ $i === 0 ? 'is-active' : '' }}" data-ek-step="{{ $i }}" style="--i: {{ $i }}; width: {{ ek_u(48) }}; height: {{ ek_u(32) }}; border: 0; border-radius: 999px; background: rgba(255,255,255,0.12); color: #FFFFFF; cursor: pointer; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: max({{ ek_u(13) }}, 0.8125rem)"><span aria-hidden="true">{{ $num($i) }}</span><span class="visually-hidden">{{ $case->title }}</span></button>

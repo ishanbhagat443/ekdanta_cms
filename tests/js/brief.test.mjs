@@ -35,3 +35,14 @@ test('Send waits for the details, then for the consent box, which stays out of t
     assert.equal(missing(step), null);
     assert.equal(message(window.document.querySelector('form')), 'Hi! My name is Asha.');
 });
+
+test('Send waits for a whole phone number: 10 digits, or + and 8 to 15', async () => {
+    const { missing } = await import('../../resources/js/frontend/sections/ekdanta/brief-builder.js');
+    const pattern = String.raw`(?:\+(?:[\s\(\)\.\-]*\d){8,15}|(?:[\s\(\)\.\-]*\d){10})[\s\(\)\.\-]*`; // FormField::PHONE_PATTERN
+    window.document.body.innerHTML = `<fieldset><input type="tel" name="phone" required pattern="${pattern}"></fieldset>`;
+    const step = window.document.querySelector('fieldset'), phone = step.querySelector('input');
+    for (const [value, ok] of [['12', false], ['90994 17987', true], ['+91 90994 17987', true], ['+1234567', false]]) {
+        phone.value = value;
+        assert.equal(missing(step) === null, ok, value);
+    }
+});

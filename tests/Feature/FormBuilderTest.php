@@ -123,6 +123,22 @@ class FormBuilderTest extends TestCase
         $this->assertSame(0, FormSubmission::count());
     }
 
+    public function test_a_phone_number_needs_ten_digits_or_a_country_code(): void
+    {
+        $form = $this->makeForm([['label' => 'Phone', 'type' => 'phone', 'is_required' => 1]]);
+
+        foreach (['12', '9099417', '+1234567', '090994 17987'] as $bad) {
+            $this->from('/contact')->post("/forms/{$form->slug}", ['phone' => $bad])
+                ->assertSessionHasErrors(['phone' => \App\Models\FormField::PHONE_HINT]);
+        }
+        $this->assertSame(0, FormSubmission::count());
+
+        foreach (['90994 17987', '+91 90994 17987', '+44 (20) 7946-0018'] as $good) {
+            $this->from('/contact')->post("/forms/{$form->slug}", ['phone' => $good])->assertSessionDoesntHaveErrors();
+        }
+        $this->assertSame(3, FormSubmission::count());
+    }
+
     public function test_checkbox_field_accepts_array_and_stores_it(): void
     {
         $form = $this->makeForm([
