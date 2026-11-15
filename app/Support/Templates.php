@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Models\CollectionItem;
 use App\Models\Page;
 use App\Models\Post;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -38,15 +39,21 @@ final class Templates
     /** One item by slug, or the first one when $slug is null. Drafts only when asked (previews). */
     public static function item(string $template, ?string $slug, bool $drafts = false): CollectionItem|Post|null
     {
-        if ($template === 'post') {
-            $query = $drafts ? Post::query()->latest('id') : Post::query()->live()->latest('published_at');
-        } else {
-            $query = CollectionItem::query()->of(self::COLLECTIONS[$template])
-                ->when(! $drafts, fn ($q) => $q->published())
-                ->when($template === 'service', fn ($q) => $q->where('data->has_page', true));
-        }
+        $query = self::items($template, $drafts);
 
         return $slug === null ? $query->first() : $query->where('slug', $slug)->first();
+    }
+
+    /** The items this template draws (services: only those with a page). Drafts only when asked (previews). */
+    public static function items(string $template, bool $drafts = false): Builder
+    {
+        if ($template === 'post') {
+            return $drafts ? Post::query()->latest('id') : Post::query()->live()->latest('published_at');
+        }
+
+        return CollectionItem::query()->of(self::COLLECTIONS[$template])
+            ->when(! $drafts, fn ($q) => $q->published())
+            ->when($template === 'service', fn ($q) => $q->where('data->has_page', true));
     }
 
     /** slug => title, for the builder preview's item picker. */

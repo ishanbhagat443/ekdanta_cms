@@ -9,6 +9,14 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 trait HasSeoMeta
 {
+    /** Pages, posts and collection items are what the sitemap lists: a change shows there at once. */
+    public static function bootHasSeoMeta(): void
+    {
+        foreach (['saved', 'deleted', 'restored'] as $event) {
+            static::$event(fn () => app(\App\Services\SeoService::class)->flushSitemap());
+        }
+    }
+
     public function seoMeta(): MorphOne
     {
         return $this->morphOne(SeoMeta::class, 'metable');
@@ -45,11 +53,10 @@ trait HasSeoMeta
         // Row is only worth keeping when something differs from the defaults.
         if ($sitemapInclude && array_filter($fields, fn ($v) => $v !== null && $v !== '') === []) {
             $this->seoMeta()->delete();
-
-            return;
+        } else {
+            $this->seoMeta()->updateOrCreate([], $fields + ['sitemap_include' => $sitemapInclude]);
         }
-
-        $this->seoMeta()->updateOrCreate([], $fields + ['sitemap_include' => $sitemapInclude]);
+        app(\App\Services\SeoService::class)->flushSitemap(); // "include in sitemap", noindex
     }
 
     /** Shared validation rules for the SEO fieldset partial. */

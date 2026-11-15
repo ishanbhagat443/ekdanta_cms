@@ -90,6 +90,10 @@ class EkdantaSectionsTest extends TestCase
     public function test_every_section_draws_with_its_defaults(): void
     {
         (new EkdantaSiteSeeder)->briefForm(); // the Brief Builder draws a Forms module form
+        (new EkdantaSiteSeeder)->collections(); // case studies, services and articles: a section with nothing to show leaves itself out
+        foreach (['First article', 'Second article'] as $i => $title) {
+            \App\Models\Post::create(['title' => $title, 'slug' => \Illuminate\Support\Str::slug($title), 'status' => 'published', 'published_at' => now()->subDays($i + 1), 'body' => '<h2>One</h2><p>Text.</p>']);
+        }
         $types = $this->types()->keys()->all();
         $this->assertGreaterThanOrEqual(8, count($types));
         $page = $this->page('ek-all', $types);
@@ -283,6 +287,116 @@ class EkdantaSectionsTest extends TestCase
         $case->update(['data' => ['instagram_url' => 'https://www.instagram.com/yantradesign/'] + (array) $case->data]);
         $this->get('/work/yantra-design')
             ->assertSee('href="https://www.instagram.com/yantradesign/" target="_blank" rel="noopener" aria-label="Follow Yantra Design on Instagram"', false);
+    }
+
+    public function test_case_results_and_the_work_lists_show_only_what_a_case_has_filled_in(): void
+    {
+        (new EkdantaSiteSeeder)->collections();
+        $this->page('case-template', ['ekdanta-case-results'])->forceFill(['settings' => ['template_for' => 'case_study']])->save();
+        $this->page('work', ['ekdanta-work-showcase', 'ekdanta-case-studies-scroller']);
+        $case = fn (string $slug) => \App\Models\CollectionItem::query()->where('collection', 'case-studies')->where('slug', $slug)->first();
+        $set = fn (string $slug, array $data) => $case($slug)->update(['data' => $data + (array) $case($slug)->data]);
+        $empty = ['home_result' => null, 'result_line' => null, 'quote' => null, 'quote_name' => null, 'quote_role' => null, 'results' => [['label' => 'Reach', 'value' => null, 'note' => null]]];
+        \App\Models\CollectionItem::query()->where('collection', 'case-studies')->get()->each(fn ($c) => $c->update(['data' => $empty + (array) $c->data]));
+
+        // Nothing filled in: the section leaves itself out, wrapper, motion and pin length too,
+        // and the lists have no RESULT row.
+        $this->get('/work/yantra-design')->assertOk()->assertDontSee('ek-case-results', false)
+            ->assertDontSee('gsm-section-ekdanta-case-results', false)->assertDontSee('data-ek-motion', false);
+        $this->get('/work')->assertOk()->assertDontSee('>RESULT<', false)->assertDontSee('[Add one number');
+
+        // A line and one number: those show (the section is back by itself); the card without a number and the quote do not.
+        $set('yantra-design', ['home_result' => '3x enquiries', 'result_line' => 'Enquiries doubled.', 'results' => [['label' => 'Reach', 'value' => '2.4L', 'note' => 'a month'], ['label' => 'Enquiries', 'value' => '', 'note' => 'Add the real number']]]);
+        $html = $this->get('/work/yantra-design')->assertSee('gsm-section-ekdanta-case-results', false)->assertSee('data-ek-motion', false)
+            ->assertSee('Enquiries doubled.')->assertSee('2.4L')
+            ->assertDontSee('Add the real number')->assertDontSee('data-m="cr-quote"', false)->getContent();
+        $this->assertSame(substr_count($html, 'data-ek-comp="'), substr_count($html, 'data-m="cr-card"'), 'one card in each composition');
+        $this->get('/work')->assertSee('>RESULT<', false)->assertSee('3x enquiries');
+
+        // A quote without a name: the quote, the role and the brand.
+        $set('yantra-design', ['quote' => 'They made our machines look good.', 'quote_role' => 'Owner']);
+        $this->get('/work/yantra-design')->assertSee('They made our machines look good.')->assertSee('Owner, Yantra Design');
+    }
+
+    public function test_related_work_with_no_cards_leaves_no_wrapper_and_comes_back_with_them(): void
+    {
+        (new EkdantaSiteSeeder)->collections();
+        $this->page('service-template', ['ekdanta-related-work'])->forceFill(['settings' => ['template_for' => 'service']])->save();
+        $service = \App\Models\CollectionItem::query()->where('collection', 'services')->where('slug', 'meta-ads')->first();
+        $service->update(['data' => ['proof_cases' => '', 'proof_placeholders' => []] + (array) $service->data]);
+
+        $this->get('/services/meta-ads')->assertOk()->assertDontSee('gsm-section-ekdanta-related-work', false)->assertDontSee('data-ek-motion', false);
+
+        $service->update(['data' => ['proof_cases' => 'yantra-design'] + (array) $service->data]);
+        $this->get('/services/meta-ads')->assertSee('gsm-section-ekdanta-related-work', false)->assertSee('Yantra Design');
+    }
+
+    public function test_the_deep_dive_links_each_service_with_its_own_page_while_their_template_is_published(): void
+    {
+        (new EkdantaSiteSeeder)->collections();
+        $this->page('services', ['ekdanta-service-deep-dive']);
+        $template = $this->page('service-template', []);
+        $template->forceFill(['settings' => ['template_for' => 'service']])->save();
+
+        $html = $this->get('/services')->assertOk()->getContent();
+        $paged = \App\Models\CollectionItem::query()->where('collection', 'services')->where('data->has_page', true)->pluck('slug');
+        $this->assertCount(6, $paged);
+        foreach ($paged as $slug) { // every one, also those not in a group's grid (Branding and packaging)
+            $this->assertStringContainsString('<a href="'.url('/services/'.$slug).'">', $html);
+        }
+        $this->assertStringNotContainsString('href="'.url('/services/brand-strategy').'"', $html, 'a service without a page');
+
+        $template->update(['status' => Page::STATUS_DRAFT]);
+        $this->get('/services')->assertDontSee('ek-deep-pages', false); // its links would 404
+    }
+
+    public function test_a_shared_article_or_case_brings_its_own_picture_and_an_article_its_schema(): void
+    {
+        (new EkdantaSiteSeeder)->collections();
+        app(SettingsService::class)->updateGroup('business', ['company_name' => 'Ekdanta Branding and Marketing']);
+        $this->page('case-template', [])->forceFill(['settings' => ['template_for' => 'case_study']])->save();
+        $this->page('article-template', [])->forceFill(['settings' => ['template_for' => 'post']])->save();
+        $photo = \App\Models\Media::create(['disk' => 'public', 'path' => 'media/shoot.jpg', 'filename' => 'shoot.jpg', 'mime' => 'image/jpeg', 'type' => 'image', 'size' => 1, 'width' => 1200, 'height' => 800, 'alt' => 'A product shoot']);
+        $post = \App\Models\Post::create(['title' => 'How we plan a shoot', 'slug' => 'plan-a-shoot', 'status' => 'published', 'published_at' => now()->subDay(), 'body' => '<p>Shot lists and light.</p>', 'author_name' => 'the Ekdanta team', 'featured_media_id' => $photo->id]);
+
+        $html = $this->get('/blog/plan-a-shoot')->assertOk()
+            ->assertSee('<meta property="og:type" content="article">', false)
+            ->assertSee('<meta property="og:image" content="'.$photo->url.'">', false)
+            ->assertSee('<meta property="og:image:width" content="1200">', false)
+            ->assertSee('<meta property="og:image:height" content="800">', false)
+            ->assertSee('<meta property="og:image:alt" content="A product shoot">', false)
+            ->assertSee('<meta name="twitter:image:alt" content="A product shoot">', false)
+            ->getContent();
+        preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $m);
+        $article = collect($m[1])->flatMap(fn ($j) => array_is_list($d = json_decode($j, true)) ? $d : [$d])->firstWhere('@type', 'BlogPosting');
+        $this->assertSame('How we plan a shoot', $article['headline']);
+        $this->assertSame('Shot lists and light.', $article['description']);
+        $this->assertSame($photo->url, $article['image']);
+        $this->assertSame($post->published_at->toIso8601String(), $article['datePublished']);
+        $this->assertSame(['@type' => 'Organization', 'name' => 'Ekdanta Branding and Marketing', 'url' => url('/')], $article['author']);
+        $this->assertSame('Ekdanta Branding and Marketing', $article['publisher']['name']);
+        $this->assertSame(url('/blog/plan-a-shoot'), $article['mainEntityOfPage']['@id']);
+        $post->update(['author_name' => 'Vaishali Hirpara']);
+        $this->get('/blog/plan-a-shoot')->assertSee('"author":{"@type":"Person","name":"Vaishali Hirpara"}', false);
+
+        // A case study: its Instagram grid picture.
+        $case = \App\Models\CollectionItem::query()->where('collection', 'case-studies')->where('slug', 'yantra-design')->first();
+        $grid = \App\Models\Media::create(['disk' => 'public', 'path' => 'media/grid.jpg', 'filename' => 'grid.jpg', 'mime' => 'image/jpeg', 'type' => 'image', 'size' => 1, 'width' => 857, 'height' => 940]);
+        $case->update(['data' => ['image' => $grid->id] + (array) $case->data]);
+        $this->get('/work/yantra-design')->assertSee('<meta property="og:image" content="'.$grid->url.'">', false);
+    }
+
+    public function test_a_record_that_is_not_there_shows_the_designed_404_and_is_logged(): void
+    {
+        $lost = $this->page('lost', ['ekdanta-not-found-hero']);
+        \App\Support\PageRoles::assign($lost, 'not_found');
+        \Spatie\Permission\Models\Permission::findOrCreate('pages.manage', 'web');
+        $editor = \App\Models\User::factory()->create(['is_active' => true]);
+        $editor->givePermissionTo('pages.manage');
+
+        // An editor's preview of an address with no page: firstOrFail, a ModelNotFoundException.
+        $this->actingAs($editor)->get('/no-such-page?preview=1')->assertNotFound()->assertSee('ek-not-found-hero', false);
+        $this->assertDatabaseHas('not_found_logs', ['path' => '/no-such-page']);
     }
 
     public function test_the_service_template_shows_its_service_questions_and_partners(): void

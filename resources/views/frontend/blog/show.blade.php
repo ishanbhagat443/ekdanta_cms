@@ -3,35 +3,23 @@
 @php
     $seoMeta = $post->seoMeta;
     $ogImage = $seoMeta?->ogMedia?->url ?? $post->featuredMedia?->url;
-@endphp
-
-@section('title', $seoMeta?->meta_title ?: site_title($post->title))
-
-@include('frontend.partials.seo-head', ['seo' => [
-    'title' => $seoMeta?->meta_title ?? $post->title,
-    'description' => $seoMeta?->meta_description ?? $post->autoExcerpt(30),
-    'keywords' => $seoMeta?->meta_keywords,
-    'canonical' => $seoMeta?->canonical_url ?? route('front.blog.show', $post->slug),
-    'robots' => $seoMeta?->robots,
-    'og_title' => $seoMeta?->og_title ?? $post->title,
-    'og_description' => $seoMeta?->og_description ?? $post->autoExcerpt(30),
-    'og_image' => $ogImage,
-    'og_type' => 'article',
-    'twitter_card' => $seoMeta?->twitter_card,
-    'twitter_title' => $seoMeta?->twitter_title,
-    'twitter_description' => $seoMeta?->twitter_description,
-    'twitter_image' => $seoMeta?->twitterMedia?->url,
-    'schema' => [
-        [
-            '@context' => 'https://schema.org',
-            '@type' => 'BlogPosting',
-            'headline' => $post->title,
-            'datePublished' => $post->published_at?->toIso8601String(),
-            'dateModified' => $post->updated_at?->toIso8601String(),
-            'author' => ['@type' => 'Organization', 'name' => $post->displayAuthor()],
-            'image' => $ogImage,
-            'mainEntityOfPage' => route('front.blog.show', $post->slug),
-        ],
+    $seo = [
+        'title' => $seoMeta?->meta_title ?? $post->title,
+        'description' => $seoMeta?->meta_description ?? $post->autoExcerpt(30),
+        'keywords' => $seoMeta?->meta_keywords,
+        'canonical' => $seoMeta?->canonical_url ?? route('front.blog.show', $post->slug),
+        'robots' => $seoMeta?->robots,
+        'og_title' => $seoMeta?->og_title ?? $post->title,
+        'og_description' => $seoMeta?->og_description ?? $post->autoExcerpt(30),
+        'og_image' => $ogImage,
+        'og_type' => 'article',
+        'twitter_card' => $seoMeta?->twitter_card,
+        'twitter_title' => $seoMeta?->twitter_title,
+        'twitter_description' => $seoMeta?->twitter_description,
+        'twitter_image' => $seoMeta?->twitterMedia?->url,
+    ];
+    $seo['schema'] = [
+        app(\App\Services\SeoService::class)->articleSchema($post, $seo),
         [
             '@context' => 'https://schema.org',
             '@type' => 'BreadcrumbList',
@@ -41,8 +29,12 @@
                 ['@type' => 'ListItem', 'position' => 3, 'name' => $post->title],
             ],
         ],
-    ],
-]])
+    ];
+@endphp
+
+@section('title', $seoMeta?->meta_title ?: site_title($post->title))
+
+@include('frontend.partials.seo-head', ['seo' => $seo])
 
 @section('content')
     {{-- Hero (Blog Detail CMS): reuses the same Hero component as Home/About/

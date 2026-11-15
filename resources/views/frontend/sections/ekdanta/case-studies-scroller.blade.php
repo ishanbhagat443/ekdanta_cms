@@ -5,6 +5,7 @@
     (_case-studies-scroller.scss). Scroll tracks bring the first case in.
     Phones (no design): numbered index on top, picture, then the story.
     An index longer than its box keeps the current case in view (scene.js).
+    The RESULT line shows once the case has a result number (Home).
 --}}
 @php
     $d = $section->viewData('desktop');
@@ -78,7 +79,9 @@
                                         <li class="ek-case-chip" style="--k: {{ $k }}; padding: {{ ek_u($v([8, 6])) }} {{ ek_u($v([14, 10])) }}; border-radius: 999px; background: rgba(255,255,255,0.1); box-shadow: inset 0 0 0 {{ ek_u(1) }} rgba(255,255,255,0.3); font-size: max({{ ek_u($v([15, 13])) }}, 0.8125rem); font-weight: 500">{{ $item }}</li>
                                     @endforeach
                                 </ul>
-                                <span style="margin-top: {{ ek_u($v([8, 2])) }}; padding-top: {{ ek_u($v([16, 10])) }}; border-top: {{ ek_u(1) }} solid rgba(255,255,255,0.2); display: flex; align-items: baseline; gap: {{ ek_u($v([14, 10])) }}"><span style="font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u(12) }}, 0.75rem); letter-spacing: 0.1em; color: rgba(255,255,255,0.6)">{{ $t['result_label'] }}</span><span style="font-size: max({{ ek_u($v([16, 14])) }}, 0.8125rem); color: rgba(255,255,255,0.86)">{{ $case->get('home_result') }}</span></span>
+                                @if (filled($case->get('home_result')))
+                                    <span style="margin-top: {{ ek_u($v([8, 2])) }}; padding-top: {{ ek_u($v([16, 10])) }}; border-top: {{ ek_u(1) }} solid rgba(255,255,255,0.2); display: flex; align-items: baseline; gap: {{ ek_u($v([14, 10])) }}"><span style="font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u(12) }}, 0.75rem); letter-spacing: 0.1em; color: rgba(255,255,255,0.6)">{{ $t['result_label'] }}</span><span style="font-size: max({{ ek_u($v([16, 14])) }}, 0.8125rem); color: rgba(255,255,255,0.86)">{{ $case->get('home_result') }}</span></span>
+                                @endif
                                 @if ($url = $case->url())
                                     <a class="ek-press" href="{{ $url }}" style="align-self: flex-start; margin-top: {{ ek_u($v([4, 2])) }}; height: {{ ek_u($v([48, 44])) }}; box-sizing: border-box; padding: 0 {{ ek_u($v([20, 16])) }}; display: inline-flex; align-items: center; gap: {{ ek_u(8) }}; background: #FFFFFF; color: var(--tk-ink); border-radius: 999px; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u($v([15, 14])) }}, 0.8125rem); text-decoration: none">{{ $t['button_label'] }}<span class="visually-hidden">: {{ $case->title }}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: {{ ek_u(16) }}; height: {{ ek_u(16) }}">{!! $arrow !!}</svg></a>
                                 @endif

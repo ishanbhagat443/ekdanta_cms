@@ -2,7 +2,8 @@
     Ekdanta · 404 Hero. Load tracks drop the 4s, roll the "e" in and bring
     the text up; loops make the "e" look around and blink, float the paper
     sheets and walk the trail to the pin. Scroll tracks pull the 4s apart,
-    roll the "e" away and fade the hero out. Drawn arrived.
+    roll the "e" away and fade the hero out. Drawn arrived. The digits and
+    the text are one column, centred under the header (_not-found-hero.scss).
 --}}
 @php
     $d = $section->viewData('desktop');
@@ -49,23 +50,25 @@
                         @endif
                     </div>
 
-                    <div data-m="nf-digits" role="img" aria-label="{{ $code }}" style="position: absolute; left: 0; right: 0; top: {{ ek_u($v([104, 114])) }}; display: flex; justify-content: center; align-items: center; gap: {{ $mob ? 0 : ek_u(6) }}">
-                        <span aria-hidden="true" data-m="nf-four-l"><span data-m="nf-drop" style="{{ $four }}">{{ mb_substr($code, 0, 1) }}</span></span>
-                        <span aria-hidden="true" data-m="nf-e" style="margin: 0 {{ ek_u($v([34, 12])) }} 0 {{ ek_u($v([40, 16])) }}"><span data-m="nf-roll" style="display: block"><span data-m="nf-look" style="position: relative; display: block; width: {{ ek_x($e) }}; height: {{ ek_u($v([271, 112])) }}; transform-origin: 50% 85%">
-                            @if ($mark)<img src="{{ $mark }}" alt="" style="width: {{ ek_x($e) }}; height: auto; display: block">@endif
-                            <span data-m="nf-blink" style="position: absolute; left: {{ ek_x($v([92, 38])) }}; top: {{ ek_u($v([76, 31])) }}; width: {{ ek_u($v([26, 11])) }}; height: {{ ek_u($v([26, 11])) }}; border-radius: 50% 50% 46% 46%; background: #FFFFFF; transform: scaleY(0); transform-origin: 50% 0"></span>
-                        </span></span></span>
-                        <span aria-hidden="true" data-m="nf-four-r"><span data-m="nf-drop" style="{{ $four }}">{{ mb_substr($code, -1) }}</span></span>
-                    </div>
+                    <div class="ek-nf-col">
+                        <div data-m="nf-digits" role="img" aria-label="{{ $code }}" style="align-self: stretch; display: flex; justify-content: center; align-items: center; gap: {{ $mob ? 0 : ek_u(6) }}">
+                            <span aria-hidden="true" data-m="nf-four-l"><span data-m="nf-drop" style="{{ $four }}">{{ mb_substr($code, 0, 1) }}</span></span>
+                            <span aria-hidden="true" data-m="nf-e" style="margin: 0 {{ ek_u($v([34, 12])) }} 0 {{ ek_u($v([40, 16])) }}"><span data-m="nf-roll" style="display: block"><span data-m="nf-look" style="position: relative; display: block; width: {{ ek_u($e) }}; height: {{ ek_u($v([271, 112])) }}; transform-origin: 50% 85%">
+                                @if ($mark)<img src="{{ $mark }}" alt="" style="width: {{ ek_u($e) }}; height: auto; display: block">@endif
+                                <span data-m="nf-blink" style="position: absolute; left: {{ ek_u($v([92, 38])) }}; top: {{ ek_u($v([76, 31])) }}; width: {{ ek_u($v([26, 11])) }}; height: {{ ek_u($v([26, 11])) }}; border-radius: 50% 50% 46% 46%; background: #FFFFFF; transform: scaleY(0); transform-origin: 50% 0"></span>
+                            </span></span></span>
+                            <span aria-hidden="true" data-m="nf-four-r"><span data-m="nf-drop" style="{{ $four }}">{{ mb_substr($code, -1) }}</span></span>
+                        </div>
 
-                    <div data-m="nf-text" style="position: absolute; {{ $mob ? 'left: '.ek_x(24).'; right: '.ek_x(24).'; top: '.ek_u(290) : 'left: 0; right: 0; top: '.ek_u(452) }}; display: flex; flex-direction: column; align-items: center; text-align: center">
-                        <span data-m="nf-badge" style="padding: {{ ek_u($v([7, 6])) }} {{ ek_u($v([14, 12])) }}; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 {{ ek_u(1) }} var(--tk-line-2); font-family: 'Poppins', sans-serif; font-weight: 700; font-size: {{ $mob ? ek_u(11) : 'max('.ek_u(12).', 0.75rem)' }}; letter-spacing: 0.12em; color: var(--tk-muted)">{{ $t['badge'] }}</span>
-                        <h1 style="margin: {{ ek_u($v([16, 14])) }} 0 0; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: max({{ ek_u($v([64, 40])) }}, 0.8125rem); line-height: {{ $v([1.02, 1.04]) }}; letter-spacing: -0.05em"><span style="display: block; overflow: hidden; padding: 0 {{ ek_u($v([6, 4])) }} {{ ek_u(6) }}"><span data-m="nf-title" style="display: block">{{ $t['heading'] }}{!! $mob ? '<br>' : ' ' !!}<span style="color: var(--tk-green-text)">{{ $t['heading_2'] }}</span> {{ $t['heading_3'] }}</span></span></h1>
-                        <p data-m="nf-lede" style="margin: {{ ek_u($v([10, 8])) }} 0 0; {{ $mob ? '' : 'width: '.ek_x(620).';' }} font-size: max({{ ek_u($v([20, 16])) }}, 0.8125rem); line-height: {{ $v([1.55, 1.5]) }}; color: var(--tk-muted)">{{ $t['text'] }}</p>
-                        <div data-m="nf-buttons" style="margin-top: {{ ek_u($v([26, 20])) }}; display: flex; {{ $mob ? 'width: '.ek_x(342).'; flex-direction: column; gap: '.ek_u(10) : 'align-items: center; gap: '.ek_u(12) }}">
-                            <a class="ek-press" href="{{ link_href($d['button_link'] ?? '') }}" style="{{ $button }}; height: {{ ek_u($v([54, 52])) }}; {{ $mob ? 'display: flex; justify-content: center' : 'display: inline-flex; padding: 0 '.ek_u(24) }}; gap: {{ ek_u(10) }}; background: var(--tk-green); color: var(--tk-ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: {{ ek_u(18) }}; height: {{ ek_u(18) }}">{!! $home !!}</svg>{{ $t['button_label'] }}</a>
-                            <a class="ek-press" href="{{ link_href($d['button_2_link'] ?? '') }}" style="{{ $button }}; height: {{ ek_u($v([54, 48])) }}; {{ $mob ? 'display: flex; justify-content: center' : 'display: inline-flex; padding: 0 '.ek_u(24) }}; box-shadow: inset 0 0 0 {{ ek_u(1.5) }} var(--tk-ink)">{{ $t['button_2_label'] }}</a>
-                            <a href="{{ link_href($d['search_link'] ?? '') }}" style="{{ $button }}; height: {{ ek_u($v([54, 40])) }}; {{ $mob ? 'display: flex; justify-content: center' : 'display: inline-flex; padding: 0 '.ek_u(12) }}; gap: {{ ek_u(8) }}; color: var(--tk-green-deep)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="width: {{ ek_u($v([18, 17])) }}; height: {{ ek_u($v([18, 17])) }}">{!! $glass !!}</svg>{{ $t['search_label'] }}</a>
+                        <div data-m="nf-text" style="align-self: stretch; margin: {{ ek_u(53) }} {{ $mob ? ek_x(24) : 0 }} 0; display: flex; flex-direction: column; align-items: center; text-align: center">
+                            <span data-m="nf-badge" style="padding: {{ ek_u($v([7, 6])) }} {{ ek_u($v([14, 12])) }}; border-radius: 999px; background: #FFFFFF; box-shadow: inset 0 0 0 {{ ek_u(1) }} var(--tk-line-2); font-family: 'Poppins', sans-serif; font-weight: 700; font-size: {{ $mob ? ek_u(11) : 'max('.ek_u(12).', 0.75rem)' }}; letter-spacing: 0.12em; color: var(--tk-muted)">{{ $t['badge'] }}</span>
+                            <h1 style="margin: {{ ek_u($v([16, 14])) }} 0 0; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: max({{ ek_u($v([64, 40])) }}, 0.8125rem); line-height: {{ $v([1.02, 1.04]) }}; letter-spacing: -0.05em"><span style="display: block; overflow: hidden; padding: 0 {{ ek_u($v([6, 4])) }} {{ ek_u(6) }}"><span data-m="nf-title" style="display: block">{{ $t['heading'] }}{!! $mob ? '<br>' : ' ' !!}<span style="color: var(--tk-green-text)">{{ $t['heading_2'] }}</span> {{ $t['heading_3'] }}</span></span></h1>
+                            <p data-m="nf-lede" style="margin: {{ ek_u($v([10, 8])) }} 0 0; {{ $mob ? '' : 'width: '.ek_x(620).';' }} font-size: max({{ ek_u($v([20, 16])) }}, 0.8125rem); line-height: {{ $v([1.55, 1.5]) }}; color: var(--tk-muted)">{{ $t['text'] }}</p>
+                            <div data-m="nf-buttons" style="margin-top: {{ ek_u($v([26, 20])) }}; display: flex; {{ $mob ? 'width: '.ek_x(342).'; flex-direction: column; gap: '.ek_u(10) : 'align-items: center; gap: '.ek_u(12) }}">
+                                <a class="ek-press" href="{{ link_href($d['button_link'] ?? '') }}" style="{{ $button }}; height: {{ ek_u($v([54, 52])) }}; {{ $mob ? 'display: flex; justify-content: center' : 'display: inline-flex; padding: 0 '.ek_u(24) }}; gap: {{ ek_u(10) }}; background: var(--tk-green); color: var(--tk-ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: {{ ek_u(18) }}; height: {{ ek_u(18) }}">{!! $home !!}</svg>{{ $t['button_label'] }}</a>
+                                <a class="ek-press" href="{{ link_href($d['button_2_link'] ?? '') }}" style="{{ $button }}; height: {{ ek_u($v([54, 48])) }}; {{ $mob ? 'display: flex; justify-content: center' : 'display: inline-flex; padding: 0 '.ek_u(24) }}; box-shadow: inset 0 0 0 {{ ek_u(1.5) }} var(--tk-ink)">{{ $t['button_2_label'] }}</a>
+                                <a href="{{ link_href($d['search_link'] ?? '') }}" style="{{ $button }}; height: {{ ek_u($v([54, 40])) }}; {{ $mob ? 'display: flex; justify-content: center' : 'display: inline-flex; padding: 0 '.ek_u(12) }}; gap: {{ ek_u(8) }}; color: var(--tk-green-deep)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="width: {{ ek_u($v([18, 17])) }}; height: {{ ek_u($v([18, 17])) }}">{!! $glass !!}</svg>{{ $t['search_label'] }}</a>
+                            </div>
                         </div>
                     </div>
                 </div>

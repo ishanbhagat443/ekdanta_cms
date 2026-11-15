@@ -1,0 +1,26 @@
+// Ekdanta · 404 Hero. The header pill is fixed and keeps its size while the drawing scales
+// with --u, so on short screens it covered the top of the "404". The drawing sits on the
+// screen's bottom edge (its trail is the floor), only as big as lets the column (digits,
+// badge, heading, text, buttons) fit between the header, a gap under it and the "?" pin,
+// and the column is centred in that space.
+.ek-not-found-hero {
+    --hdr: 77px; // the header pill's bottom edge (frontend.scss, .gsm-header-pill)
+    --gap: 48px;
+    @media (min-width: 768px) and (max-width: 991.98px), (min-width: 768px) and (orientation: portrait) and (max-height: 1366px) { --hdr: 87px; --gap: 32px; }
+    @media (max-width: 767.98px) { --hdr: 67px; --gap: 32px; }
+
+    // the column: about 630 design px on desktop (text keeps its minimum size), 552 on phones;
+    // the pin's top: 170 and 127 above the frame's bottom
+    .ek-comp--d { --u: min(100cqw / 1440, 100svh / 900, (100svh - var(--hdr) - var(--gap) - 16px) / 800); }
+    :is(.ek-comp--m, .ek-comp--t) { --u: min(100cqw / 390, 100svh / 844, (100svh - var(--hdr) - var(--gap) - 16px) / 679); }
+    .ek-comp--d .ek-art { top: calc(100% - 900 * var(--u)); --ek-t: calc(100svh - 900 * var(--u)); }
+    :is(.ek-comp--m, .ek-comp--t) .ek-art { top: calc(100% - 844 * var(--u)); --ek-t: calc(100svh - 844 * var(--u)); }
+    .ek-art > * { --ek-y: 0px; } // screen fit would centre the parts again
+
+    .ek-nf-col {
+        position: absolute; left: 0; right: 0; top: calc(var(--hdr) - var(--ek-t)); bottom: calc(170 * var(--u));
+        box-sizing: border-box; padding: var(--gap) 0 16px;
+        display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+    }
+    :is(.ek-comp--m, .ek-comp--t) .ek-nf-col { bottom: calc(127 * var(--u)); }
+}

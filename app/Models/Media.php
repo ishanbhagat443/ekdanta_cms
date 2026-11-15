@@ -42,6 +42,20 @@ class Media extends Model
         'human_size',
     ];
 
+    /**
+     * Pages, the header and the footer are cached with their media loaded:
+     * a new description, title or file shows at once.
+     */
+    protected static function booted(): void
+    {
+        foreach (['updated', 'deleted'] as $event) {
+            static::$event(function (): void {
+                app(\App\Services\PageRenderService::class)->flushCache();
+                app(\App\Services\LayoutService::class)->flushCache();
+            });
+        }
+    }
+
     /** A media reference from a section or collection field: an id, or a stable key ("ekdanta/logo-colour"). */
     public static function isKey(mixed $ref): bool
     {

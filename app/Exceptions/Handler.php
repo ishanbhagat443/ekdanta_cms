@@ -3,6 +3,7 @@
 namespace App\Exceptions;
 
 use App\Models\NotFoundLog;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
@@ -53,11 +54,11 @@ class Handler extends ExceptionHandler
      * redirects. Laravel's base handler never reports HttpException
      * (including 404s) via report()/reportable(), so this is done here in
      * render() instead — it still delegates to the parent for the actual
-     * response.
+     * response. A record that isn't there (firstOrFail) is the same 404.
      */
     public function render($request, Throwable $e)
     {
-        if ($e instanceof NotFoundHttpException && $request->isMethod('GET') && ! $request->is('cms', 'cms/*')) {
+        if (($e instanceof NotFoundHttpException || $e instanceof ModelNotFoundException) && $request->isMethod('GET') && ! $request->is('cms', 'cms/*')) {
             NotFoundLog::record('/'.ltrim($request->path(), '/'), $request->headers->get('referer'));
 
             // The page marked as the 404 page (Page settings → role), with a

@@ -3,13 +3,17 @@
     scene (service-deep-dive.js) wipes each open and builds its tiles
     (tiles/<artwork>.blade.php, filled by service-tiles.js). Drawn finished,
     first group showing. The steps are the panels, so the tabs (and the
-    Expertise Cards) jump to a group.
+    Expertise Cards) jump to a group. Under each group's text, a link to
+    every service of the group with its own page (Has its own page), while
+    the Service template page is published.
 --}}
 @php
     $d = $section->viewData('desktop');
     $m = $section->viewData('mobile');
     $groups = \App\Models\CollectionItem::pick('service-groups', $d['groups'] ?? null)->values();
-    $services = \App\Models\CollectionItem::pick('services')->filter(fn ($s) => $s->get('in_grid'));
+    $all = \App\Models\CollectionItem::pick('services');
+    $services = $all->filter(fn ($s) => $s->get('in_grid'));
+    $paged = \App\Support\Templates::page('service') ? $all->filter(fn ($s) => $s->get('has_page')) : collect();
     $total = $groups->count();
 @endphp
 <div class="ek ek-service-deep-dive" id="{{ $d['anchor'] ?: 's-deep' }}">
@@ -41,13 +45,18 @@
                             <section data-group="{{ $gi }}" data-badge="{{ $badge }}" data-badge-text="{{ $group->get('badge_text') ?: '#FFFFFF' }}" data-ink="{{ $ink }}" aria-labelledby="{{ $section->id }}-{{ $comp[0] }}-{{ $group->slug }}"
                                      style="position: absolute; inset: 0; overflow: hidden; background: {{ $bg }}; color: {{ $ink }}; {{ $gi > 0 ? 'clip-path: circle(0px at '.ek_u($wipe[0]).' '.ek_u($wipe[1]).');' : '' }}">
                                 <span aria-hidden="true" data-deep="word" style="position: absolute; right: {{ ek_u($v([-40, -20])) }}; bottom: {{ ek_u($v([-70, -30])) }}; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: {{ ek_u($v([300, 120])) }}; line-height: 1; letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: {{ ek_u($v([2, 1.5])) }} {{ $dark ? 'rgba(255,255,255,0.10)' : 'rgba(13,20,16,0.14)' }}; white-space: nowrap; opacity: 0.5">{{ $group->get('word') }}</span>
-                                <div data-deep="head" style="position: absolute; left: {{ ek_u($v([96, 24])) }}; top: {{ ek_u($v([128, 82])) }}; width: {{ ek_u($v([660, 342])) }}">
-                                    <span style="font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u($v([14, 12])) }}, 0.75rem); letter-spacing: 0.12em; color: {{ $group->get('deep_kicker') ?: $ink }}">{{ str_replace(['{n}', '{total}', '{word}'], [sprintf('%02d', $gi + 1), sprintf('%02d', $total), $group->get('word')], $t['kicker']) }}</span>
+                                <div data-deep="head" style="position: absolute; left: {{ ek_u($v([96, 24])) }}; top: {{ ek_u($v([128, 82])) }}; width: {{ ek_u($v([660, 342])) }}; {{ $mob ? 'line-height: '.ek_u(20) : '' }}">
+                                    <span style="{{ $mob ? 'display: block;' : '' }} font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u($v([14, 12])) }}, 0.75rem); letter-spacing: 0.12em; color: {{ $group->get('deep_kicker') ?: $ink }}">{{ str_replace(['{n}', '{total}', '{word}'], [sprintf('%02d', $gi + 1), sprintf('%02d', $total), $group->get('word')], $t['kicker']) }}</span>
                                     <h2 id="{{ $section->id }}-{{ $comp[0] }}-{{ $group->slug }}" style="margin: {{ ek_u($v([6, 2])) }} 0 0; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: {{ ek_u($v([80, 44])) }}; line-height: 1; letter-spacing: -0.05em">{{ $group->title }}</h2>
                                 </div>
                                 <div data-deep="text" style="position: absolute; left: {{ ek_u($v([96, 24])) }}; top: {{ ek_u($v([262, 152])) }}; width: {{ ek_u($v([640, 342])) }}">
                                     <p style="margin: 0; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: max({{ ek_u($v([30, 17])) }}, 0.8125rem); letter-spacing: {{ $v([-0.03, -0.02]) }}em; color: {{ $line }}">{{ $group->get('hinglish') }}</p>
                                     <p style="margin: {{ ek_u($v([10, 4])) }} 0 0; {{ $mob ? '' : 'width: '.ek_u(600).';' }} font-size: max({{ ek_u($v([19, 13.5])) }}, 0.8125rem); line-height: {{ $v([1.5, 1.42]) }}; color: {{ $group->get('deep_text') ?: $ink }}">{{ ($group->get('deep_description') ?: $group->get('description')) }}</p>
+                                    @if (($pages = $paged->filter(fn ($s) => $s->get('group') === $group->slug))->isNotEmpty())
+                                        <p class="ek-deep-pages" style="margin: {{ ek_u($v([12, 6])) }} 0 0; column-gap: {{ ek_u($v([22, 16])) }}; font-size: max({{ ek_u($v([15, 13])) }}, 0.8125rem)">
+                                            @foreach ($pages as $page)<a href="{{ $page->url() }}">{{ $mob ? ($page->get('short_name') ?: $page->title) : $page->title }}<span aria-hidden="true">&nbsp;→</span></a>@endforeach
+                                        </p>
+                                    @endif
                                 </div>
 
                                 @unless ($mob)
@@ -60,7 +69,7 @@
 
                                 @foreach ($items as $k => $item)
                                     @php [$x, $y] = $mob ? [24 + ($k % 2) * 177, 252 + intdiv($k, 2) * 140] : [812 + ($k % 2) * 274, 130 + intdiv($k, 2) * 212]; @endphp
-                                    <div aria-hidden="true" data-deep="tile" data-tile="{{ $item->get('tile') }}" style="position: absolute; left: {{ ek_u($x) }}; top: {{ ek_u($y) }}; width: {{ ek_u($v([258, 165])) }}; height: {{ ek_u($v([196, 128])) }}; border-radius: {{ ek_u($v([20, 16])) }}; overflow: hidden; background: {{ $tileBg }}; box-shadow: {{ $tileShadow }}">
+                                    <div aria-hidden="true" data-deep="tile" data-tile="{{ $item->get('tile') }}" style="--row: {{ intdiv($k, 2) }}; position: absolute; left: {{ ek_u($x) }}; top: {{ ek_u($y) }}; width: {{ ek_u($v([258, 165])) }}; height: {{ ek_u($v([196, 128])) }}; border-radius: {{ ek_u($v([20, 16])) }}; overflow: hidden; background: {{ $tileBg }}; box-shadow: {{ $tileShadow }}">
                                         <div style="position: absolute; left: 0; top: 0; width: {{ ek_u(258) }}; height: {{ ek_u(150) }}; {{ $mob ? 'transform-origin: 0 0; transform: scale(0.6395);' : '' }}">
                                             @includeIf('frontend.sections.ekdanta.tiles.'.$item->get('tile'))
                                         </div>

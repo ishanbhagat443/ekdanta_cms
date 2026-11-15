@@ -3,3 +3,32 @@
     .ek-deep-tab { background: transparent; color: #DCE7E0; transition: background-color 200ms ease-out, color 200ms ease-out; }
     .ek-deep-tab.is-current { background: var(--tk-green); color: var(--tk-ink); }
 }
+
+// Under each group's text: its services with a page of their own, as links in the panel's
+// text colour; 44 px targets that the negative margins keep off the layout.
+.ek-service-deep-dive .ek-deep-pages {
+    display: flex;
+    flex-wrap: wrap;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    line-height: 1.2;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin: calc((1lh - 44px) / 2) 0;
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 3px;
+    }
+}
+
+// Short phones (360 × 640): text at its 13 px floor fills the space above the tiles, so the
+// tiles start lower and are a little shorter (their art keeps its size), and the page links
+// leave out their arrows to stay on one line.
+@media (max-width: 767.98px) and (max-height: 700px) {
+    .ek-service-deep-dive .ek-comp--m [data-deep="tile"] { top: calc((290 + var(--row) * 128) * var(--u)) !important; height: calc(120 * var(--u)) !important; }
+    .ek-service-deep-dive .ek-deep-pages a > span { display: none; }
+}

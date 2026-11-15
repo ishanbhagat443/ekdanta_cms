@@ -241,7 +241,11 @@ function boot() {
         const st = scene.config.steps;
         const part = st && scene.root.querySelector(`[data-m="${st.part}"]`);
         const item = part && [...part.children].findIndex((c) => c.contains(e.target));
-        if (item >= 0 && item !== scene.state.index) need = Math.max(need, stepPx(st, item, part.children.length));
+        if (item >= 0 && item !== scene.state.index) { // that step, backwards too: a later step covers it
+            const at = stepPx(st, item, part.children.length);
+            need = Math.max(need, at);
+            before = Math.min(before, at);
+        }
         const now = (window.scrollY - scene.top) / scene.scale; // state.px rests while a scene is off screen
         const [lo, hi] = scene.pinned ? [0, scene.length] : [-Infinity, Infinity];
         const px = Math.min(Math.max(now, need, lo), before, hi);

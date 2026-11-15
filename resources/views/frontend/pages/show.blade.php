@@ -6,16 +6,24 @@
     $templateItem = $templateItem ?? null;
     $seoMeta = $templateItem ? $templateItem->seoMeta : $page?->seoMeta;
     $seoTitle = $templateItem->title ?? $page?->title;
+    $post = $templateItem instanceof \App\Models\Post ? $templateItem : null;
     $seo = $page ? $seoService->resolve($seoMeta, [
         'title' => $seoTitle,
+        'description' => $post?->autoExcerpt(30),
         'canonical' => $seoService->canonicalFor($templateItem ? request()->path() : ($isHome ? '/' : $page->slug)),
+        'og_type' => $post ? 'article' : 'website',
+        // shared without an image of its own: the post's featured image, the item's picture
+        'image' => $post ? $post->featuredMedia : media_ref($templateItem?->get('image')),
     ]) : [];
 
-    // Entity schema (if set) + BreadcrumbList for inner pages.
+    // Entity schema (if set), BlogPosting for an article, BreadcrumbList for inner pages.
     $schemas = [];
     if (!empty($seo['schema'])) {
         $decoded = is_string($seo['schema']) ? json_decode($seo['schema'], true) : $seo['schema'];
         if ($decoded) $schemas[] = $decoded;
+    }
+    if ($post) {
+        $schemas[] = $seoService->articleSchema($post, $seo);
     }
     if ($page && !$isHome) {
         $schemas[] = $seoService->breadcrumbSchema([

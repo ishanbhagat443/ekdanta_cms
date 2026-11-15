@@ -1,3 +1,9 @@
+{{-- The section's own view first: one that draws nothing (a case study with
+     no results yet, a service with no related work) leaves no trace at all,
+     no wrapper, motion, pin length, background or code, and comes back by
+     itself once it has something to show. --}}
+@php $inner = view('frontend.partials.render-section', compact('section', 'menu', 'mediaMap'))->render(); @endphp
+@if (trim($inner) !== '')
 @php
     /**
      * Universal page-section wrapper: visibility, background (color /
@@ -79,19 +85,9 @@
     @endif
 
     @if ($hasLayers)
-        <div class="gsm-section-inner">
-            @include('frontend.partials.render-section', [
-                'section' => $section,
-                'menu' => $menu,
-                'mediaMap' => $mediaMap,
-            ])
-        </div>
+        <div class="gsm-section-inner">{!! $inner !!}</div>
     @else
-        @include('frontend.partials.render-section', [
-            'section' => $section,
-            'menu' => $menu,
-            'mediaMap' => $mediaMap,
-        ])
+        {!! $inner !!}
     @endif
 </section>
 
@@ -110,4 +106,5 @@
     @push('scripts')
         <script>{!! $js !!}</script>
     @endpush
+@endif
 @endif

@@ -2,7 +2,8 @@
     Ekdanta · Work Showcase. The work-intro scene moves the cards (gather,
     first one forward, then a carousel with each brand's colour); the steps
     mark the current case (is-active, aria-current). Drawn on the first
-    case, so it reads without JS. Cases: Collections → Case studies.
+    case, so it reads without JS. Cases: Collections → Case studies; the
+    RESULT row shows once the case has a result number (Home).
 --}}
 @php
     $d = $section->viewData('desktop');
@@ -47,10 +48,12 @@
                                         @endforeach
                                     </ul>
                                 </div>
-                                <div style="{{ $mob ? '' : 'margin-top: '.ek_u(6).';' }} padding-top: {{ ek_u($v([18, 12])) }}; border-top: {{ ek_u(1) }} solid rgba(255,255,255,0.2); display: flex; align-items: baseline; gap: {{ ek_u($v([14, 10])) }}">
-                                    <span style="font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u($v([13, 11])) }}, 0.75rem); letter-spacing: 0.1em; color: #9FC7AE">{{ $t['result_label'] }}</span>
-                                    <span style="font-size: max({{ ek_u($v([18, 14])) }}, 0.8125rem); color: #DCE7E0">{{ $case->get('home_result') }}</span>
-                                </div>
+                                @if (filled($case->get('home_result')))
+                                    <div style="{{ $mob ? '' : 'margin-top: '.ek_u(6).';' }} padding-top: {{ ek_u($v([18, 12])) }}; border-top: {{ ek_u(1) }} solid rgba(255,255,255,0.2); display: flex; align-items: baseline; gap: {{ ek_u($v([14, 10])) }}">
+                                        <span style="font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u($v([13, 11])) }}, 0.75rem); letter-spacing: 0.1em; color: #9FC7AE">{{ $t['result_label'] }}</span>
+                                        <span style="font-size: max({{ ek_u($v([18, 14])) }}, 0.8125rem); color: #DCE7E0">{{ $case->get('home_result') }}</span>
+                                    </div>
+                                @endif
                             </article>
                         @endforeach
                     </div>

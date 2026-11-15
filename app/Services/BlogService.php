@@ -30,7 +30,6 @@ class BlogService
             );
 
             $this->syncRelations($post, $data);
-            $this->flushSitemap();
 
             return $post;
         });
@@ -47,7 +46,6 @@ class BlogService
 
             $post = $this->posts->update($post, $attributes);
             $this->syncRelations($post, $data);
-            $this->flushSitemap();
 
             return $post;
         });
@@ -57,7 +55,6 @@ class BlogService
     {
         $post->seoMeta()->delete();
         $this->posts->delete($post);
-        $this->flushSitemap();
     }
 
     /** Console command entry: flip due scheduled posts to published. */
@@ -66,24 +63,10 @@ class BlogService
         $due = $this->posts->dueScheduled();
 
         foreach ($due as $post) {
-            $post->update(['status' => Post::STATUS_PUBLISHED]);
-        }
-
-        if ($due->isNotEmpty()) {
-            $this->flushSitemap();
+            $post->update(['status' => Post::STATUS_PUBLISHED]); // drops the cached sitemap (HasSeoMeta)
         }
 
         return $due->count();
-    }
-
-    /**
-     * The sitemap is cached for an hour, so any change to what is published
-     * has to drop it — otherwise a new post is missing (and a deleted one
-     * still listed) until the TTL happens to expire.
-     */
-    private function flushSitemap(): void
-    {
-        app(SeoService::class)->flushSitemap();
     }
 
     public function recordView(Post $post): void

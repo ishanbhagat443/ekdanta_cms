@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\CollectionItem;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Redirect;
@@ -180,6 +181,69 @@ class SeoModuleTest extends TestCase
         $this->assertStringNotContainsString('hidden-noindex', $xml);
         $this->assertStringNotContainsString('hidden-excluded', $xml);
         $this->assertStringNotContainsString('draft-page', $xml);
+    }
+
+    public function test_sitemap_lists_case_studies_and_service_pages_while_their_template_is_published(): void
+    {
+        $this->setSetting('seo.canonical', 'https://gsm.test');
+        $item = fn (string $collection, string $slug, array $data = [], string $status = 'published') => CollectionItem::create(['collection' => $collection, 'slug' => $slug, 'title' => ucfirst($slug), 'status' => $status, 'data' => $data]);
+        $case = $item('case-studies', 'acme');
+        $item('case-studies', 'unfinished', [], 'draft');
+        $item('case-studies', 'quiet')->seoMeta()->create(['robots' => 'noindex']);
+        $item('case-studies', 'left-out')->seoMeta()->create(['sitemap_include' => false]);
+        $item('services', 'meta-ads', ['has_page' => true]);
+        $item('services', 'seo', ['has_page' => false]);
+        $this->publishedPage(['title' => 'Case study', 'slug' => 'case-template', 'settings' => ['template_for' => 'case_study']]);
+        $services = $this->publishedPage(['title' => 'Service', 'slug' => 'service-template', 'status' => Page::STATUS_DRAFT, 'settings' => ['template_for' => 'service']]);
+        $this->publishedPage(['title' => 'Blog', 'slug' => 'blog']);
+        Post::create(['title' => 'Silk Guide', 'slug' => 'silk-guide', 'status' => Post::STATUS_PUBLISHED, 'published_at' => now()->subHour(), 'body' => 'Guide body.']);
+
+        $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
+        $this->assertStringContainsString("<loc>https://gsm.test/work/acme</loc>\n    <lastmod>".$case->updated_at->toAtomString().'</lastmod>', $xml);
+        foreach (['unfinished', 'quiet', 'left-out', 'case-template', 'services/meta-ads'] as $missing) {
+            $this->assertStringNotContainsString($missing, $xml); // a draft, noindex, left out, the template itself, a draft template
+        }
+        $this->assertSame(1, substr_count($xml, '<loc>https://gsm.test/blog</loc>'), 'the blog page and the posts listing are one address');
+
+        // Publishing the service template drops the cached sitemap: its services with a page join it.
+        $services->update(['status' => Page::STATUS_PUBLISHED]);
+        $xml = $this->get('/sitemap.xml')->getContent();
+        $this->assertStringContainsString('<loc>https://gsm.test/services/meta-ads</loc>', $xml);
+        $this->assertStringNotContainsString('services/seo', $xml);
+        $item('case-studies', 'new-case'); // a new case study shows at once
+        $this->assertStringContainsString('/work/new-case<', $this->get('/sitemap.xml')->getContent());
+    }
+
+    public function test_a_media_description_change_shows_at_once_on_cached_pages(): void
+    {
+        $image = \App\Models\Media::create(['disk' => 'public', 'path' => 'media/og.jpg', 'filename' => 'og.jpg', 'mime' => 'image/jpeg', 'type' => 'image', 'size' => 1, 'width' => 1200, 'height' => 630]);
+        $this->publishedPage()->seoMeta()->create(['og_media_id' => $image->id]);
+
+        $this->get('/about-us')->assertOk()->assertDontSee('og:image:alt', false); // now cached with the media loaded
+
+        $image->update(['alt' => 'Ekdanta, your branding partner']);
+        $this->get('/about-us')->assertSee('<meta property="og:image:alt" content="Ekdanta, your branding partner">', false);
+    }
+
+    /* ── Site-wide schema ──────────────────────────────────────── */
+
+    public function test_the_organization_schema_prints_on_every_page_and_gives_way_to_homes_own(): void
+    {
+        $business = '{"@context":"https://schema.org","@type":"ProfessionalService","@id":"https://gsm.test/#business","name":"Gsm Silks"}';
+        $this->setSetting('seo.schema_json', '{"@context":"https://schema.org","@type":"Organization","@id":"https://gsm.test/#business","name":"Gsm Silks","url":"https://gsm.test/"}');
+        $this->publishedPage(['title' => 'Home', 'slug' => 'home'])->seoMeta()->create(['schema_json' => $business]);
+        $this->publishedPage();
+
+        $about = $this->get('/about-us')->assertOk()->getContent();
+        $this->assertStringContainsString('<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://gsm.test/#business"', $about);
+        $this->assertStringContainsString('"@type":"BreadcrumbList"', $about, 'the page keeps its own');
+
+        $home = $this->get('/')->assertOk()->getContent();
+        $this->assertSame(1, substr_count($home, '"@id":"https://gsm.test/#business"'), 'Home prints the business once: its own');
+        $this->assertStringContainsString('"@type":"ProfessionalService"', $home);
+
+        $this->setSetting('seo.schema_json', '{"@type": "Organization",'); // not valid JSON: left out
+        $this->assertStringNotContainsString('"@type":"Organization"', $this->get('/about-us')->assertOk()->getContent());
     }
 
     /* ── robots.txt ────────────────────────────────────────────── */
