@@ -145,6 +145,30 @@ class SiteAndPageSettingsTest extends TestCase
         $this->assertStringContainsString('X-ABLabel:Sales', $vcard);
     }
 
+    public function test_favicon_ico_serves_the_branding_icon_and_admin_pages_link_it(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $this->get('/favicon.ico')->assertNotFound();
+
+        app(SettingsService::class)->updateGroup('branding', ['favicon' => UploadedFile::fake()->image('icon.png', 32, 32)]);
+        app(SettingsService::class)->flushCache();
+
+        $this->get('/favicon.ico')->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->actingAs($this->superAdmin())->get('/cms/dashboard')->assertOk()
+            ->assertSee('<link rel="icon" href="'.setting_image('branding.favicon').'">', false);
+    }
+
+    public function test_contact_file_splits_an_indian_address_into_its_parts(): void
+    {
+        $this->setSettings(['company_name' => 'Ekdanta', 'offices' => [
+            ['name' => 'Surat', 'address' => 'B-402–403, Bhatar Trade Center, Bhatar, Surat, Gujarat 395017'],
+        ]]);
+        $this->assertStringContainsString("ADR;TYPE=WORK:;;B-402–403\\, Bhatar Trade Center\\, Bhatar;Surat;Gujarat;395017;India\r\n", $this->get('/contact.vcf')->getContent());
+
+        $this->setSettings(['company_name' => 'Ekdanta', 'offices' => [['name' => 'HQ', 'address' => '1 Main Street']]]);
+        $this->assertStringContainsString("ADR;TYPE=WORK:;;1 Main Street;;;;\r\n", $this->get('/contact.vcf')->getContent(), 'any other form stays whole');
+    }
+
     public function test_title_pattern_names_each_page(): void
     {
         $this->actingAs($this->superAdmin())

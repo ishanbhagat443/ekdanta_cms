@@ -6,7 +6,8 @@ namespace App\Services\SectionTypes\Ekdanta;
 
 /**
  * Case study template: the hero. The brand's colour, its name and story,
- * and an Instagram profile card whose grid pans (design: Case-Study c-top).
+ * and an Instagram profile card whose grid pans (design: Case-Study c-top);
+ * the card opens the case's Instagram profile when it has one.
  * Reads the case being shown (the page marked "Template for: Case study");
  * on any other page, the case named below.
  */
@@ -42,6 +43,7 @@ class CaseHeroSection extends EkdantaSection
             $this->link('button_2_link', 'Second button link', '/work'),
             $this->text('card_line', 'Profile card: line under the name', 'Social media by Ekdanta', 60, false),
             $this->text('card_follow', 'Profile card: button', 'Follow', 20, false),
+            $this->text('card_link_label', 'Profile card: name read by screen readers when it opens Instagram ({name} = the brand)', 'Follow {name} on Instagram', 80, false),
             $this->text('image_alt', 'Grid picture description ({name} = the brand)', 'Instagram grid made by Ekdanta for {name}', 120, false),
             $this->text('prev_label', 'Previous case: name read by screen readers', 'Previous case study', 60, false),
             $this->text('next_label', 'Next case: name read by screen readers', 'Next case study', 60, false),

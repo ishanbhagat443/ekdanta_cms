@@ -46,11 +46,22 @@ export function leaves(track) {
     return props.length > 0 && props.every(([k, v]) => Array.isArray(v) && drawn(k, v[0])) && props.some(([k, v]) => !drawn(k, v[v.length - 1]));
 }
 
-/** Screen y of an element's box as laid out, before any transform (offsets ignore transforms). */
-export function layoutTop(el) {
-    let y = 0;
-    for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
-    return y - window.scrollY;
+/**
+ * Where an element is on screen without its own motion transform: its place in its
+ * offset parent, carried by that parent's on-screen box (so the stage, the screen fit and
+ * a scaled or moved group all count), plus its own screen-fit translate.
+ * ponytail: a rotated parent counts as its bounding box; close enough for "in view".
+ */
+export function boxOf(el) {
+    const p = el.offsetParent;
+    if (!p) { // not laid out (or fixed): its offset from the page top
+        const top = el.offsetTop - window.scrollY;
+        return { top, bottom: top + el.offsetHeight };
+    }
+    const r = p.getBoundingClientRect();
+    const k = p.offsetHeight ? r.height / p.offsetHeight : p.offsetWidth ? r.width / p.offsetWidth : 1;
+    const top = r.top + (p.clientTop + el.offsetTop + (parseFloat((getComputedStyle(el).translate || '').split(' ')[1]) || 0)) * k;
+    return { top, bottom: top + el.offsetHeight * k };
 }
 
 /** Design px → screen px, for plain numbers on length properties. */
@@ -327,20 +338,22 @@ export class Scene {
     }
 
     /**
-     * Enter tracks: play each part as the box it has before any transform
-     * comes into view (80 px above the screen's bottom), so a part that
-     * starts off screen, outside its stage or at zero size still plays.
+     * Enter tracks: play each part as its box without its own motion
+     * transform (boxOf) comes into view (80 px above the screen's bottom), so
+     * a part that starts off screen, outside its stage or at zero size still
+     * plays, and one inside a scaled or moved group plays when it shows.
      * Parts that arrive together keep the stagger; `once: false` plays
      * again after the part has left the screen.
      */
     enter() {
-        const bottom = window.innerHeight - 80;
+        const edge = window.innerHeight - 80;
         for (const item of this.entering) {
             const { track: t, anim, targets, waiting } = item;
             let k = 0;
             targets.forEach((e, i) => {
-                const top = layoutTop(e);
-                const seen = top < bottom && top + e.offsetHeight > 0;
+                if (!waiting[i] && t.once !== false) return; // played for good: nothing to measure
+                const { top, bottom } = boxOf(e);
+                const seen = top < edge && bottom > 0;
                 if (seen && waiting[i]) {
                     waiting[i] = false;
                     setTimeout(() => item.run(anim?.[i]), k++ * (t.stagger || 0));

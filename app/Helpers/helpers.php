@@ -288,7 +288,11 @@ if (! function_exists('business_vcard')) {
             $lines[] = 'EMAIL;TYPE=WORK:'.$esc($email);
         }
         if ($office = business_offices()[0] ?? null) {
-            $lines[] = 'ADR;TYPE=WORK:;;'.$esc($office['address']).';;;;';
+            // ADR: box;extended;street;city;region;postcode;country. ponytail: splits the
+            // Indian "…, City, State PIN" form only; any other address stays whole in street.
+            $adr = preg_match('/^(.+),\s*([^,]+),\s*([^,]+?)\s+(\d{3}\s?\d{3})$/u', trim($office['address']), $m)
+                ? [$m[1], $m[2], $m[3], str_replace(' ', '', $m[4]), 'India'] : [$office['address'], '', '', '', ''];
+            $lines[] = 'ADR;TYPE=WORK:;;'.implode(';', array_map($esc, $adr));
         }
         $lines[] = 'URL:'.$esc(url('/'));
         $lines[] = 'END:VCARD';

@@ -230,3 +230,18 @@ test('keyboard focus inside a part still waiting to enter shows it finished at o
     assert.equal(item.waiting[0], false, 'it will not play again as it scrolls in');
     assert.equal(item.anim[0].currentTime, item.anim[0].duration, 'at its finished state');
 });
+
+test('an enter track inside a scaled group plays when the part shows, not where its unscaled offset puts it', () => {
+    const el = section('<ol><li data-m="tip">Tip 3</li></ol>');
+    const ol = el.querySelector('ol'), tip = el.querySelector('[data-m="tip"]');
+    // a phone drawn at 0.55: the list is 1000 px tall as laid out, 550 px on screen, its top at 100
+    Object.defineProperty(ol, 'offsetHeight', { value: 1000 });
+    ol.getBoundingClientRect = () => ({ top: 100, height: 550, width: 0 });
+    Object.defineProperty(tip, 'offsetParent', { value: ol });
+    Object.defineProperty(tip, 'offsetTop', { value: 1000 });
+    Object.defineProperty(tip, 'offsetHeight', { value: 100 });
+    const s = scene(el, { tracks: [{ part: 'tip', trigger: 'enter', keyframes: { opacity: [0, 1] }, duration: 1, ease: 'linear' }] });
+
+    s.enter();
+    assert.equal(s.entering[0].waiting[0], false, 'on screen at 100 + 1000 × 0.55 = 650 (< 900 − 80): it plays');
+});

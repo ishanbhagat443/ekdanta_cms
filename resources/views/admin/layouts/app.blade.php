@@ -5,6 +5,12 @@
 
 @section('title', trim($__env->yieldContent('page_title', 'Dashboard')) . ' | ' . config('gsm.name'))
 
+@section('meta_tags')
+    @if (setting_image('branding.favicon'))
+        <link rel="icon" href="{{ setting_image('branding.favicon') }}">
+    @endif
+@stop
+
 @section('content_header')
     <div class="d-flex justify-content-between align-items-center">
         <h1 class="m-0">@yield('page_title', 'Dashboard')</h1>

@@ -276,6 +276,13 @@ class EkdantaSectionsTest extends TestCase
             ->assertSee('href="'.url('/work/heaven-solar').'"', false) // next case
             ->assertSee('href="'.url('/work/trilok-infratech').'"', false); // previous case
         $this->get('/work/no-such-case')->assertNotFound();
+
+        // The profile card opens the case's Instagram when it has the link; without one it is the drawing only.
+        $this->get('/work/yantra-design')->assertDontSee('on Instagram"', false);
+        $case = \App\Models\CollectionItem::query()->where('collection', 'case-studies')->where('slug', 'yantra-design')->first();
+        $case->update(['data' => ['instagram_url' => 'https://www.instagram.com/yantradesign/'] + (array) $case->data]);
+        $this->get('/work/yantra-design')
+            ->assertSee('href="https://www.instagram.com/yantradesign/" target="_blank" rel="noopener" aria-label="Follow Yantra Design on Instagram"', false);
     }
 
     public function test_the_service_template_shows_its_service_questions_and_partners(): void

@@ -22,6 +22,15 @@ Route::get('/home', fn (\Illuminate\Http\Request $request) => redirect(rtrim('/?
 Route::get('/sitemap.xml', [\App\Http\Controllers\Frontend\SeoController::class, 'sitemap'])->name('front.sitemap');
 Route::get('/robots.txt', [\App\Http\Controllers\Frontend\SeoController::class, 'robots'])->name('front.robots');
 
+// Browsers (on pages without an icon link) and crawlers ask for /favicon.ico:
+// the icon from Settings → Branding, as uploaded (browsers take a PNG here).
+Route::get('/favicon.ico', function () {
+    $path = (string) setting('branding.favicon', '');
+    abort_unless($path !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($path), 404);
+
+    return \Illuminate\Support\Facades\Storage::disk('public')->response($path, null, ['Cache-Control' => 'public, max-age=86400']);
+})->name('front.favicon');
+
 // "Save our number": a contact card built from Settings → Business.
 Route::get('/contact.vcf', fn () => response(business_vcard(), 200, [
     'Content-Type' => 'text/vcard; charset=utf-8',

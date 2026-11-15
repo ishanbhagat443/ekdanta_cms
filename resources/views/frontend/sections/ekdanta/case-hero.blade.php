@@ -24,6 +24,7 @@
     $made = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $case->get('made')))));
     $logo = media_ref($case->get('logo'))?->web_url;
     $img = media_ref($case->get('image'))?->web_url;
+    $ig = trim((string) $case->get('instagram_url')) !== '' ? link_href($case->get('instagram_url')) : '';
     $len = mb_strlen($case->title);
     $nameSize = $len <= 11 ? [104, 52] : ($len <= 16 ? [96, 46] : [76, 38]);
     $back = '<path d="M19 12H5M11 6l-6 6 6 6"></path>';
@@ -59,7 +60,8 @@
                         </div>
                     </div>
 
-                    <div data-m="ch-card-tip" style="{{ $mob ? 'position: relative; flex: none; margin-left: '.ek_u(65).'; width: '.ek_x(260).'; height: '.ek_u(330) : 'position: absolute; left: '.ek_x(820).'; top: '.ek_u(120).'; width: '.ek_x(520).'; height: '.ek_u(660) }}; transform-origin: 50% 100%">
+                    {{-- The profile card opens the brand's Instagram when the case has its link; without one it is the drawing only. --}}
+                    <{{ $ig ? 'a' : 'div' }} data-m="ch-card-tip" @if ($ig) href="{{ $ig }}" target="_blank" rel="noopener" aria-label="{{ str_replace('{name}', $case->title, (string) ($d['card_link_label'] ?? 'Follow {name} on Instagram')) }}" @endif style="{{ $mob ? 'position: relative; flex: none; margin-left: '.ek_u(65).'; width: '.ek_x(260).'; height: '.ek_u(330) : 'position: absolute; left: '.ek_x(820).'; top: '.ek_u(120).'; width: '.ek_x(520).'; height: '.ek_u(660) }}; display: block; border-radius: {{ ek_u($v([28, 14])) }}; color: inherit; text-decoration: none; transform-origin: 50% 100%">
                         <div style="position: absolute; left: 0; top: 0; width: {{ ek_x(520) }}; height: {{ ek_u(660) }}; {{ $mob ? 'transform: scale(0.5); transform-origin: 0 0' : '' }}">
                             <div data-m="ch-card" style="position: absolute; inset: 0; border-radius: {{ ek_u(28) }}; background: #FFFFFF; color: var(--tk-ink); box-shadow: 0 {{ ek_u(60) }} {{ ek_u(100) }} {{ ek_u(-40) }} rgba(0,0,0,0.7); overflow: hidden">
                                 <div aria-hidden="true" style="position: absolute; left: {{ ek_x(24) }}; right: {{ ek_x(24) }}; top: {{ ek_u(22) }}; display: flex; align-items: center; gap: {{ ek_u(14) }}">
@@ -72,7 +74,7 @@
                                 <span aria-hidden="true" data-m="ch-like" style="position: absolute; right: {{ ek_x(22) }}; bottom: {{ ek_u(22) }}; width: {{ ek_u(52) }}; height: {{ ek_u(52) }}; border-radius: 999px; background: #FFFFFF; box-shadow: 0 {{ ek_u(10) }} {{ ek_u(24) }} {{ ek_u(-10) }} rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: {{ ek_u(24) }}; height: {{ ek_u(24) }}"><path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 12C19 16.6 12 21 12 21z" fill="#E1306C"></path></svg></span>
                             </div>
                         </div>
-                    </div>
+                    </{{ $ig ? 'a' : 'div' }}>
                     @if ($mob)</div>@endif
 
                     @if ($count > 1)

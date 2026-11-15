@@ -16,7 +16,7 @@
  * [data-ek-step-num="2"] shows the current step number (2 digits),
  * [data-ek-pause] the pause button.
  */
-import { Scene, compOf, layoutTop, unitOf } from './scene.js';
+import { Scene, boxOf, compOf, unitOf } from './scene.js';
 
 const root = document.documentElement;
 const factories = new Map();
@@ -249,7 +249,7 @@ function boot() {
             scrollToPx(scene, px, true);
         } else if (!scene.pinned) {
             // At once, not the page's smooth scrolling (seconds on a long phone page).
-            const top = layoutTop(e.target);
+            const { top } = boxOf(e.target);
             if (top < 0 || top > window.innerHeight - 80) window.scrollTo({ top: window.scrollY + top - window.innerHeight / 3, behavior: 'instant' });
         }
     });

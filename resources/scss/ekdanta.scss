@@ -193,4 +193,7 @@ $upright: '(min-width: 768px) and (orientation: portrait) and (max-height: 1366p
     .ek-pcard__items > span { line-height: 1.1 !important; }
     .ek-wy-title { -webkit-line-clamp: 2; }
     .ek-ch-here { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    // Team Roll Call: seven bands that grow to fit their text still fit a short screen.
+    .ek-team-bands { gap: calc(6 * var(--u)) !important; }
+    .ek-team-band__desc { font-size: 0.75rem !important; }
 }
