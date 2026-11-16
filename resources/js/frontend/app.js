@@ -371,7 +371,43 @@ document.querySelectorAll('[data-gsm-menu-open]').forEach((button) => {
         button.setAttribute('aria-label', openLabel);
     });
     dialog.querySelectorAll('a, [data-gsm-menu-close]').forEach((el) => el.addEventListener('click', () => dialog.close()));
+    // An item with sub-items: its button shows them under it.
+    dialog.querySelectorAll('.gsm-nav-overlay__toggle').forEach((toggle) => toggle.addEventListener('click', () => {
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(open));
+        document.getElementById(toggle.getAttribute('aria-controls')).hidden = !open;
+    }));
 });
+
+// Header dropdowns (nav-menu, .gsm-dd): the item goes to its page; hovering with a mouse or
+// the caret button (Enter, Space, a tap) opens its card. Esc, leaving, focus moving out or
+// a tap outside closes it.
+const dropdowns = [...document.querySelectorAll('[data-gsm-dd]')];
+const setDropdown = (dd, open) => {
+    clearTimeout(dd.closeTimer);
+    dd.classList.toggle('is-open', open);
+    dd.querySelector('.gsm-dd__caret').setAttribute('aria-expanded', String(open));
+};
+dropdowns.forEach((dd) => {
+    const caret = dd.querySelector('.gsm-dd__caret');
+    caret.addEventListener('click', () => setDropdown(dd, !dd.classList.contains('is-open')));
+    dd.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') setDropdown(dd, true); });
+    dd.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse') dd.closeTimer = setTimeout(() => setDropdown(dd, false), 150);
+    });
+    dd.addEventListener('focusout', (e) => { if (!dd.contains(e.relatedTarget)) setDropdown(dd, false); });
+    dd.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && dd.classList.contains('is-open')) {
+            setDropdown(dd, false);
+            caret.focus();
+        }
+    });
+});
+if (dropdowns.length) {
+    document.addEventListener('pointerdown', (e) => dropdowns.forEach((dd) => {
+        if (!dd.contains(e.target) && dd.classList.contains('is-open')) setDropdown(dd, false);
+    }));
+}
 
 // Scroll progress bar (Header Builder): one CSS variable, written at most once
 // per frame; the bar itself is a scaleX transform.

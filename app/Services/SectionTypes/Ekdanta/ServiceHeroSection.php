@@ -43,4 +43,15 @@ class ServiceHeroSection extends EkdantaSection
             $this->text('nav_label', 'Other services: name read by screen readers', 'Other services', 60, false),
         ];
     }
+
+    /** Screen fit: parts its automatic rule places wrongly (see SectionType::fitParts). */
+    public function fitParts(): array
+    {
+        return [
+            '.ek-comp--d [data-m="sv-text"]' => 'L',
+            '.ek-comp--d [data-m="sv-nav"]' => 'L', // its width would otherwise centre the whole hero
+            '.ek-comp--d [data-m="sv-scene"]' => 'R',
+            '.ek-comp--d .ek-art > div:first-child' => 'R', // the glow behind the art
+        ];
+    }
 }

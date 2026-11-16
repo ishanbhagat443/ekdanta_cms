@@ -13,7 +13,7 @@
     $topics = \App\Models\BlogCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
         ->map(fn ($c) => [$c->slug, $c->name, $posts->filter(fn ($p) => $p->categories->contains('id', $c->id))->count()])
         ->filter(fn ($c) => $c[2] > 0)->values();
-    $topic = (string) request('topic', '');
+    $topic = (string) request('topic', request('category', '')); // menu items of type Blog Category link ?category=
     $q = trim((string) request('search', ''));
     $match = fn ($p) => ($topic === '' || $p->categories->contains('slug', $topic)) && ($q === '' || str_contains(mb_strtolower($p->title.' '.$p->autoExcerpt().' '.$p->categories->pluck('name')->implode(' ')), mb_strtolower($q)));
     $shown = $posts->filter($match)->count();

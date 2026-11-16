@@ -312,6 +312,61 @@ class MenuBuilderTest extends TestCase
         $this->assertFalse($work->isCurrent(), 'an address that only starts with the same letters does not');
     }
 
+    public function test_fill_with_builds_service_pages_and_blog_topics_by_itself(): void
+    {
+        $service = fn (string $slug, bool $page, int $order) => \App\Models\CollectionItem::create(['collection' => 'services', 'slug' => $slug, 'title' => ucfirst(str_replace('-', ' ', $slug)), 'status' => 'published', 'sort_order' => $order, 'data' => ['has_page' => $page]]);
+        $service('social-media', true, 1);
+        $service('seo', false, 2);
+        $service('meta-ads', true, 3);
+        $template = Page::create(['title' => 'Service', 'slug' => 'service-template', 'status' => Page::STATUS_PUBLISHED, 'settings' => ['template_for' => 'service']]);
+        $ads = BlogCategory::create(['name' => 'Ads', 'slug' => 'ads', 'is_active' => true, 'sort_order' => 1]);
+        $shoots = BlogCategory::create(['name' => 'Shoots', 'slug' => 'shoots', 'is_active' => true, 'sort_order' => 2]);
+        Post::create(['title' => 'Live', 'slug' => 'live', 'status' => Post::STATUS_PUBLISHED, 'published_at' => now()->subDay(), 'body' => 'x'])->categories()->attach($ads);
+        Post::create(['title' => 'Draft', 'slug' => 'draft', 'status' => Post::STATUS_DRAFT, 'body' => 'x'])->categories()->attach($shoots);
+
+        $menu = Menu::create(['name' => 'Fill']);
+        $services = $menu->items()->create(['label' => 'Services', 'link_type' => 'url', 'url' => '/services', 'fill' => 'service_pages']);
+        $services->children()->create(['menu_id' => $menu->id, 'label' => 'Typed by hand', 'link_type' => 'url', 'url' => '/x']);
+        $blog = $menu->items()->create(['label' => 'Blog', 'link_type' => 'url', 'url' => '/blog', 'fill' => 'blog_topics']);
+        $links = fn (MenuItem $item) => $item->fresh()->subItems()->map(fn ($i) => [$i->displayLabel(), $i->resolvedUrl()])->all();
+
+        $this->assertSame([['All services', '/services'], ['Social media', url('/services/social-media')], ['Meta ads', url('/services/meta-ads')]], $links($services), 'in the collection order; added-by-hand items give way');
+        $this->assertSame([['All articles', '/blog'], ['Ads', url('/blog?topic=ads').'#b-posts']], $links($blog), 'only topics with a published post');
+
+        $service('crm', true, 4); // a new service page, then a newly published post: both show by themselves
+        Post::query()->where('slug', 'draft')->update(['status' => Post::STATUS_PUBLISHED, 'published_at' => now()->subHour()]);
+        $this->assertContains(['Crm', url('/services/crm')], (new MenuItem(['label' => 'S', 'link_type' => 'url', 'url' => '/services', 'fill' => 'service_pages']))->subItems()->map(fn ($i) => [$i->displayLabel(), $i->resolvedUrl()])->all());
+        $this->assertContains(['Shoots', url('/blog?topic=shoots').'#b-posts'], (new MenuItem(['label' => 'B', 'link_type' => 'url', 'url' => '/blog', 'fill' => 'blog_topics']))->subItems()->map(fn ($i) => [$i->displayLabel(), $i->resolvedUrl()])->all());
+
+        $this->assertSame([['Typed by hand', '/x']], (new MenuItem)->forceFill(['fill' => null])->setRelation('children', $services->children)->subItems()->map(fn ($i) => [$i->displayLabel(), $i->resolvedUrl()])->all(), 'no fill: the items added by hand');
+        $this->assertTrue($template->exists);
+    }
+
+    public function test_the_editor_saves_fill_with(): void
+    {
+        $admin = $this->admin();
+        $menu = Menu::create(['name' => 'Main Menu']);
+        $id = $this->actingAs($admin)->postJson("/cms/menus/{$menu->id}/items", ['label' => 'Blog', 'link_type' => 'url', 'url' => '/blog', 'fill' => 'blog_topics'])->assertCreated()->json('item.id');
+        $this->assertSame('blog_topics', MenuItem::find($id)->fill);
+        $this->actingAs($admin)->putJson("/cms/menu-items/{$id}", ['label' => 'Blog', 'link_type' => 'url', 'url' => '/blog', 'fill' => ''])->assertOk();
+        $this->assertNull(MenuItem::find($id)->fill);
+        $this->actingAs($admin)->postJson("/cms/menus/{$menu->id}/items", ['label' => 'X', 'link_type' => 'url', 'url' => '/', 'fill' => 'everything'])->assertStatus(422);
+    }
+
+    public function test_a_dropdown_item_stays_a_link_with_a_caret_and_the_phone_menu_folds_it(): void
+    {
+        $this->seed(\Database\Seeders\HeaderSeeder::class);
+        $menu = Menu::where('name', 'Main Menu')->firstOrFail();
+        $parent = $menu->items()->create(['label' => 'Guides', 'link_type' => 'url', 'url' => '/guides', 'sort_order' => 99]);
+        $parent->children()->create(['menu_id' => $menu->id, 'label' => 'First guide', 'link_type' => 'url', 'url' => '/guides/first']);
+        app(\App\Services\LayoutService::class)->flushCache();
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<li class="nav-item gsm-dd" data-gsm-dd>\s*<a class="nav-link[^"]*"\s+href="/guides"#', $html, 'the item still goes to its page (no Bootstrap toggle)');
+        $this->assertMatchesRegularExpression('#<button type="button" class="gsm-dd__caret" aria-expanded="false" aria-controls="gsm-dd-\d+-'.$parent->id.'" aria-label="Guides: more pages">#', $html);
+        $this->assertStringContainsString('href="/guides/first"', $html);
+    }
+
     /* ── Device visibility ─────────────────────────────────────────── */
 
     public function test_device_visibility_classes(): void

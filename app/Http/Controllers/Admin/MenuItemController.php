@@ -63,6 +63,7 @@ class MenuItemController extends Controller
             'auth_only' => ['nullable', 'boolean'],
             'guest_only' => ['nullable', 'boolean'],
             'is_mega' => ['nullable', 'boolean'],
+            'fill' => ['nullable', 'in:'.implode(',', array_keys(MenuItem::FILLS))],
             'mega_columns' => ['nullable', 'integer', 'between:1,6'],
             'column_type' => ['nullable', 'in:'.$columnTypes],
             'image_media_id' => ['nullable', 'integer', 'exists:media,id'],

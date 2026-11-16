@@ -57,8 +57,8 @@ class WorkHeroSection extends EkdantaSection
     public function fitParts(): array
     {
         return [
-            '.ek-comp--d [data-m="wk-text"]' => 'C',
-            '.ek-comp--d [data-m="wk-hint"]' => 'C',
+            '.ek-comp--d [data-m="wk-text"]' => 'L', // on the left content edge, like every other page
+            '.ek-comp--d [data-m="wk-hint"]' => 'L',
             '.ek-comp--d .ek-art > div:nth-child(2)' => 'C',
         ];
     }

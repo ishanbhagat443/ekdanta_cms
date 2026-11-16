@@ -13,7 +13,8 @@
                 @continue(! $item->isVisibleToCurrentUser())
                 @php $itemClasses = trim('nav-item '.$item->deviceVisibilityClasses()); @endphp
 
-                @if ($item->children->isEmpty())
+                @php $subs = $item->is_mega ? $item->children : $item->subItems()->filter(fn ($c) => $c->isVisibleToCurrentUser()); @endphp
+                @if ($subs->isEmpty())
                     <li class="{{ $itemClasses }}">
                         @include('frontend.partials.menu-item-link', ['item' => $item, 'linkClass' => 'nav-link'])
                     </li>
@@ -36,29 +37,20 @@
                         </div>
                     </li>
                 @else
-                    {{-- Standard dropdown --}}
-                    <li class="{{ $itemClasses }} dropdown">
-                        <a class="nav-link dropdown-toggle" href="{{ $item->resolvedUrl() }}"
-                           data-bs-toggle="dropdown" role="button">
-                            @if ($item->icon)<i class="{{ $item->icon }} me-1"></i>@endif{{ $item->displayLabel() }}
-                            @if ($item->badge_text)<span class="{{ $item->badgeClass() }} ms-1">{{ $item->badge_text }}</span>@endif
-                        </a>
-                        <ul class="dropdown-menu shadow border-0">
-                            @foreach ($item->children as $child)
-                                @continue(! $child->isVisibleToCurrentUser())
-                                @if ($child->children->isEmpty())
-                                    <li>@include('frontend.partials.menu-item-link', ['item' => $child, 'linkClass' => 'dropdown-item'])</li>
-                                @else
-                                    <li class="dropdown-submenu">
-                                        <a class="dropdown-item dropdown-toggle" href="{{ $child->resolvedUrl() }}">{{ $child->displayLabel() }}</a>
-                                        <ul class="dropdown-menu shadow border-0">
-                                            @foreach ($child->children as $grandchild)
-                                                @continue(! $grandchild->isVisibleToCurrentUser())
-                                                <li>@include('frontend.partials.menu-item-link', ['item' => $grandchild, 'linkClass' => 'dropdown-item'])</li>
-                                            @endforeach
-                                        </ul>
-                                    </li>
-                                @endif
+                    {{-- Dropdown: the item still goes to its page; hover (mouse) or its caret
+                         button opens the list (app.js). Esc, leaving or a tap outside closes it. --}}
+                    <li class="{{ $itemClasses }} gsm-dd" data-gsm-dd>
+                        @include('frontend.partials.menu-item-link', ['item' => $item, 'linkClass' => 'nav-link'])
+                        <button type="button" class="gsm-dd__caret" aria-expanded="false" aria-controls="gsm-dd-{{ $section->id }}-{{ $item->id }}" aria-label="{{ $item->displayLabel() }}: more pages">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+                        </button>
+                        <ul class="gsm-dd__panel" id="gsm-dd-{{ $section->id }}-{{ $item->id }}">
+                            @foreach ($subs as $child)
+                                <li>@include('frontend.partials.menu-item-link', ['item' => $child, 'linkClass' => 'gsm-dd__link', 'exact' => true])</li>
+                                @foreach ($child->children as $grandchild)
+                                    @continue(! $grandchild->isVisibleToCurrentUser())
+                                    <li>@include('frontend.partials.menu-item-link', ['item' => $grandchild, 'linkClass' => 'gsm-dd__link gsm-dd__link--sub', 'exact' => true])</li>
+                                @endforeach
                             @endforeach
                         </ul>
                     </li>

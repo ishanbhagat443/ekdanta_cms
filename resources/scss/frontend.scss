@@ -2369,6 +2369,140 @@ $gsm-cta-gradient: linear-gradient(90deg, #0b0f19 2%, #111827 19%, #4b5563 50%, 
 // Anchors and keyboard focus are never hidden under the floating pill.
 html:has(.gsm-header-pill) { scroll-padding-top: 96px; }
 
+// Header dropdowns (nav-menu: an item with sub-items). The item stays a link to its page; a
+// caret button beside it (and hovering with a mouse) opens a card of its sub-items (app.js).
+// The caret's 44 px target is a pseudo-element, so the bar keeps its size.
+.gsm-dd {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    > .nav-link { padding-right: 6px !important; } // the caret takes the rest of the item's side padding
+}
+
+.gsm-dd__caret {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+
+    &::before { content: ''; position: absolute; inset: -11px; }
+
+    svg {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: transform 160ms ease-out;
+    }
+}
+
+.gsm-dd.is-open .gsm-dd__caret svg { transform: rotate(180deg); }
+
+.gsm-dd__panel {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 50%;
+    z-index: 5;
+    min-width: 248px;
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+    border-radius: 18px;
+    background: #FFFFFF;
+    box-shadow: 0 24px 48px -20px rgba(13, 20, 16, 0.4), 0 0 0 1px rgba(13, 20, 16, 0.06);
+    font-family: 'Poppins', sans-serif;
+    opacity: 0;
+    visibility: hidden;
+    translate: -50% 6px;
+    transition: opacity 160ms ease-out, translate 160ms ease-out, visibility 0s linear 160ms;
+
+    // the gap between the item and the card still counts as inside, for the mouse
+    &::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 14px; }
+}
+
+.gsm-dd.is-open .gsm-dd__panel {
+    opacity: 1;
+    visibility: visible;
+    translate: -50% 0;
+    transition-delay: 0s;
+}
+
+.gsm-dd__link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    color: var(--tk-ink, #0D1410);
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover { background: var(--tk-mint-1, #DFF5E7); color: var(--tk-green-deep, #0A5A30); }
+    &.active { color: var(--tk-green-text-sm, #1B8141); font-weight: 600; }
+    &--sub { padding-left: 28px; font-size: 14px; }
+}
+
+// Full-screen menu: an item with sub-items has a button that shows them under it.
+.gsm-nav-overlay__row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    > .gsm-nav-overlay__link { flex: 1; }
+}
+
+.gsm-nav-overlay__toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+
+    svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: transform 160ms ease-out;
+    }
+
+    &[aria-expanded="true"] svg { transform: rotate(180deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gsm-dd__panel, .gsm-dd__caret svg, .gsm-nav-overlay__toggle svg { transition: none; }
+}
+
+html[data-motion="off"] {
+    .gsm-dd__panel, .gsm-dd__caret svg, .gsm-nav-overlay__toggle svg { transition: none; }
+}
+
 .gsm-header-whatsapp {
     background: var(--gsm-primary);
     color: var(--gsm-button-text, #fff);
@@ -2467,17 +2601,28 @@ html:has(.gsm-header-pill) { scroll-padding-top: 96px; }
 
     &__arrow { color: var(--tk-muted, #56605A); }
 
+    // Sub-items (shown by the button beside their item): an indented list, 44 px rows.
     &__sub {
         list-style: none;
         margin: 0 0 0.75rem;
-        padding: 0;
+        padding: 0 0 0 0.25rem;
+        border-left: 2px solid rgba(255, 255, 255, 0.15);
     }
 
     &__sublink {
-        display: block;
-        padding: 0.25rem 0;
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 0 0 1rem;
+        font-family: var(--gsm-font-navigation);
+        font-weight: 600;
+        font-size: 1.125rem;
+        letter-spacing: -0.01em;
         color: inherit;
         opacity: 0.85;
+        text-decoration: none;
+
+        &.active { color: var(--gsm-nav-overlay-current, var(--gsm-primary)); opacity: 1; }
     }
 }
 

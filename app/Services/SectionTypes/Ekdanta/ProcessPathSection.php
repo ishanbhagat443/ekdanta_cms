@@ -51,7 +51,7 @@ class ProcessPathSection extends EkdantaSection
     public function fitParts(): array
     {
         return [
-            '.ek-comp--d .ek-art > div:nth-child(5)' => 'L',
+            '.ek-comp--d .ek-art > div:nth-child(5)' => 'C', // the marker layer moves with the path layer, so it stays on the line
         ];
     }
 }

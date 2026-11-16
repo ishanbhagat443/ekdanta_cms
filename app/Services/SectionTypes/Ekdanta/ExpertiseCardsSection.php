@@ -52,7 +52,7 @@ class ExpertiseCardsSection extends EkdantaSection
     public function fitParts(): array
     {
         return [
-            '.ek-comp--d [data-m^="card-"]' => 'L',
+            '.ek-comp--d [data-m^="card-"]' => 'C', // the row stays centred on the screen
         ];
     }
 }

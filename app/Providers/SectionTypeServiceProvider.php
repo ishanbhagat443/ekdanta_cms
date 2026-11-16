@@ -49,6 +49,7 @@ class SectionTypeServiceProvider extends ServiceProvider
         \App\Services\SectionTypes\Ekdanta\ServicesHeroSection::class,
         \App\Services\SectionTypes\Ekdanta\ExpertiseCardsSection::class,
         \App\Services\SectionTypes\Ekdanta\ServiceDeepDiveSection::class,
+        \App\Services\SectionTypes\Ekdanta\ServicePagesSection::class,
         \App\Services\SectionTypes\Ekdanta\ProcessPathSection::class,
         \App\Services\SectionTypes\Ekdanta\ProofCarouselSection::class,
         \App\Services\SectionTypes\Ekdanta\PricingSection::class,

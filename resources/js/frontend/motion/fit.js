@@ -1,7 +1,7 @@
 /**
  * Screen fit: a pinned stage keeps its design box (.ek-art) at size u and
  * centred; this measures the gaps between that box and the screen (--ek-l,
- * --ek-r, --ek-t, --ek-b, --ek-dy) and anchors each part of the art
+ * --ek-r, --ek-t, --ek-b) and anchors each part of the art
  * (data-ek-fit) so it keeps its place against the screen's edges: L left,
  * C centre, R right, S fills the screen, SX its width, W a row widened to
  * both edges, Z an image wall zooming to cover, T a sideways track of
@@ -87,10 +87,6 @@ function tag(comp, stage, art) {
     s.setProperty('--ek-r', px(r));
     s.setProperty('--ek-t', px(t));
     s.setProperty('--ek-b', px(b));
-    // Desktop parts are centred vertically (0 when the box is); a phone drawing sits where
-    // ekdanta.scss puts it (below centre on short phones, clear of the header).
-    const dy = isD ? (sh - ah) / 2 - t : 0;
-    s.setProperty('--ek-dy', px(dy));
     s.setProperty('--ek-cover', Math.max(sw / aw, sh / ah).toFixed(4));
 
     const found = [];
@@ -123,7 +119,7 @@ function tag(comp, stage, art) {
     }
 
     // how far the CSS moves a part, in screen px
-    const moved = (p) => [p[1] === 'L' || p[1] === 'W' ? -l : p[1] === 'R' ? r : p[1] === 'S' || p[1] === 'SX' ? 0 : (r - l) / 2, p[3] === 'B' ? b : dy];
+    const moved = (p) => [p[1] === 'L' || p[1] === 'W' ? -l : p[1] === 'R' ? r : p[1] === 'S' || p[1] === 'SX' ? 0 : (r - l) / 2, p[3] === 'B' ? b : 0];
     let beam = null;
     let rig = null;
     let copy = null;

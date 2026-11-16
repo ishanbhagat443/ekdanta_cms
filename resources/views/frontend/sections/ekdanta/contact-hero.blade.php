@@ -26,7 +26,7 @@
         <div class="ek-comp ek-comp--{{ $comp[0] }}" data-ek-comp="{{ $comp }}">
             <div class="ek-stage" data-ek-stage style="background: var(--tk-green-deep); color: #FFFFFF">
                 <div class="ek-art">
-                    <div aria-hidden="true" style="position: absolute; left: {{ ek_u($v([880, 95])) }}; top: {{ ek_u($v([220, 480])) }}; width: {{ ek_u($v([460, 320])) }}; height: {{ ek_u($v([460, 320])) }}">
+                    <div aria-hidden="true" style="position: absolute; left: {{ ek_u($v([880, 95])) }}; top: {{ ek_u($v([250, 480])) }}; width: {{ ek_u($v([460, 320])) }}; height: {{ ek_u($v([460, 320])) }}">
                         @for ($i = 0; $i < 3; $i++)
                             <span data-m="ring" style="position: absolute; inset: 0; border-radius: 50%; border: {{ ek_u(2) }} solid rgba(143,227,174,0.5)"></span>
                         @endfor
@@ -46,7 +46,7 @@
                         </div>
                     </div>
 
-                    <div style="position: absolute; {{ $mob ? 'left: 0; top: 0; transform-origin: 0 0; transform: translate('.ek_u(150).', '.ek_u(428).') scale(0.62);' : 'left: '.ek_u(940).'; top: '.ek_u(100).';' }} width: {{ ek_u(340) }}; height: {{ ek_u(700) }}; perspective: {{ ek_u(1400) }}">
+                    <div style="position: absolute; {{ $mob ? 'left: 0; top: 0; transform-origin: 0 0; transform: translate('.ek_u(150).', '.ek_u(428).') scale(0.62);' : 'left: '.ek_u(940).'; top: '.ek_u(130).';' }} width: {{ ek_u(340) }}; height: {{ ek_u(700) }}; perspective: {{ ek_u(1400) }}">
                         <div data-m="phone" style="width: {{ ek_u(340) }}; height: {{ ek_u(700) }}; transform: rotateY(-10deg) rotateX(4deg)">
                             <div data-m="float" style="position: relative; width: {{ ek_u(340) }}; height: {{ ek_u(700) }}; box-sizing: border-box; padding: {{ ek_u(12) }}; border-radius: {{ ek_u(52) }}; background: var(--tk-ink); box-shadow: 0 {{ ek_u(50) }} {{ ek_u(90) }} {{ ek_u(-40) }} rgba(0,0,0,0.75), inset 0 0 0 {{ ek_u(2) }} rgba(255,255,255,0.08)">
                                 <div role="img" aria-label="A phone dialling {{ $d['caller'] }} on {{ $number }}" style="position: relative; width: {{ ek_u(316) }}; height: {{ ek_u(676) }}; border-radius: {{ ek_u(42) }}; overflow: hidden; background: #111A15">
@@ -87,7 +87,7 @@
                         </div>
                     </div>
 
-                    <div aria-hidden="true" data-m="bubble" style="position: absolute; left: {{ ek_u($v([700, 14])) }}; top: {{ ek_u($v([600, 690])) }}; width: {{ ek_u(270) }}; {{ $mob ? 'transform-origin: 0 100%; transform: scale(0.74);' : '' }}">
+                    <div aria-hidden="true" data-m="bubble" style="position: absolute; left: {{ ek_u($v([700, 14])) }}; top: {{ ek_u($v([630, 690])) }}; width: {{ ek_u(270) }}; {{ $mob ? 'transform-origin: 0 100%; transform: scale(0.74);' : '' }}">
                         <div data-m="bubble-card" style="width: {{ ek_u(270) }}; box-sizing: border-box; padding: {{ ek_u(14) }} {{ ek_u(16) }}; border-radius: {{ ek_u(20) }} {{ ek_u(20) }} {{ ek_u(4) }} {{ ek_u(20) }}; background: #FFFFFF; color: var(--tk-ink); box-shadow: 0 {{ ek_u(20) }} {{ ek_u(40) }} {{ ek_u(-20) }} rgba(0,0,0,0.6); display: flex; gap: {{ ek_u(10) }}; align-items: flex-start; transform-origin: 100% 100%">
                             <span style="width: {{ ek_u(34) }}; height: {{ ek_u(34) }}; flex-shrink: 0; border-radius: 50%; background: var(--tk-green); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#0D1410" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: {{ ek_u(18) }}; height: {{ ek_u(18) }}">{!! $chat !!}</svg></span>
                             <span style="display: flex; flex-direction: column; gap: {{ ek_u(2) }}"><span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: {{ ek_u(14) }}">{{ $d['bubble_name'] }}</span><span style="font-size: {{ ek_u(15) }}; line-height: 1.35; color: #3B4640">{{ $d['bubble_text'] }}</span></span>

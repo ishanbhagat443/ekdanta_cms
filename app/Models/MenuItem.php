@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
@@ -41,6 +42,12 @@ class MenuItem extends Model
 
     public const BADGE_COLORS = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark'];
 
+    /** "Fill with": sub-items built from the content, so new ones show by themselves. */
+    public const FILLS = [
+        'service_pages' => 'Service pages: All services, then every service with its own page',
+        'blog_topics' => 'Blog topics: All articles, then every topic with a published post',
+    ];
+
     protected $fillable = [
         'menu_id',
         'parent_id',
@@ -60,6 +67,7 @@ class MenuItem extends Model
         'auth_only',
         'guest_only',
         'is_mega',
+        'fill',
         'mega_columns',
         'column_type',
         'image_media_id',
@@ -164,6 +172,27 @@ class MenuItem extends Model
         return $category ? url('/blog?category='.$category->slug) : '#';
     }
 
+    /**
+     * The sub-items to draw: the ones added by hand or, with "Fill with", a
+     * list built from the content: "All services" and every service with its
+     * own page (while the Service template page is published), or "All
+     * articles" and every topic with a published post (/blog?topic=…).
+     */
+    public function subItems(): Collection
+    {
+        if (! isset(self::FILLS[$this->fill])) {
+            return $this->children;
+        }
+
+        $links = $this->fill === 'service_pages'
+            ? (\App\Support\Templates::page('service') ? CollectionItem::pick('services')->filter(fn ($s) => $s->get('has_page'))->map(fn ($s) => [$s->title, (string) $s->url()])->values()->all() : [])
+            : BlogCategory::query()->where('is_active', true)->whereHas('posts', fn ($q) => $q->live())->orderBy('sort_order')->get()
+                ->map(fn ($c) => [$c->name, url('/blog?topic='.$c->slug).'#b-posts'])->all();
+        $all = [$this->fill === 'service_pages' ? 'All services' : 'All articles', $this->resolvedUrl()];
+
+        return collect([$all, ...$links])->map(fn ($link) => (new self(['label' => $link[0], 'link_type' => 'custom', 'url' => $link[1], 'target' => '_self']))->setRelation('children', collect()));
+    }
+
     /** Visible to the current visitor: permission gate + auth/guest gate. */
     public function isVisibleToCurrentUser(): bool
     {
@@ -204,8 +233,8 @@ class MenuItem extends Model
     }
 
 
-    /** True when this item is currently active/current-page for nav highlighting. */
-    public function isCurrent(): bool
+    /** True when this item is currently active/current-page for nav highlighting ($exact: not for the pages below it, as in a list of sub-items). */
+    public function isCurrent(bool $exact = false): bool
     {
         $path = $this->resolvedUrl();
 
@@ -216,6 +245,6 @@ class MenuItem extends Model
         // A page's own address, or one below it (a case study marks Work, an article Blog).
         $path = ltrim(str_replace(url('/'), '', $path), '/');
 
-        return $path === '' ? request()->is('/') : request()->is($path, $path.'/*');
+        return $path === '' ? request()->is('/') : request()->is(...($exact ? [$path] : [$path, $path.'/*']));
     }
 }

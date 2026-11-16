@@ -30,7 +30,7 @@
                         @endfor
                     </div>
 
-                    <div data-m="reel-head" style="position: absolute; left: {{ $mob ? ek_u(20) : 0 }}; right: {{ $mob ? ek_u(20) : 0 }}; top: {{ ek_u($v([92, 86])) }}; text-align: center">
+                    <div data-m="reel-head" style="position: absolute; left: {{ $mob ? ek_u(20) : 0 }}; right: {{ $mob ? ek_u(20) : 0 }}; top: {{ ek_u($v([108, 86])) }}; text-align: center">
                         <h2 style="margin: 0; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: {{ ek_u($v([64, 32])) }}; line-height: {{ $v([1.05, 1.06]) }}; letter-spacing: -0.045em">{{ $t['heading'] }}</h2>
                         <p style="margin: {{ ek_u($v([10, 8])) }} 0 0; font-size: max({{ ek_u($v([19, 15])) }}, 0.8125rem); {{ $mob ? 'line-height: 1.45;' : '' }} color: #BFD2C6">{{ $t['text'] }}</p>
                     </div>

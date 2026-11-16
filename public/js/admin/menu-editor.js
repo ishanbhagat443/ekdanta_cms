@@ -217,6 +217,7 @@
             auth_only: !!f.get('auth_only'),
             guest_only: !!f.get('guest_only'),
             is_mega: !!f.get('is_mega'),
+            fill: f.get('fill') || null,
             mega_columns: f.get('mega_columns') ? parseInt(f.get('mega_columns'), 10) : 4,
             column_type: f.get('column_type') || 'links',
             image_media_id: f.get('image_media_id') ? parseInt(f.get('image_media_id'), 10) : null,
@@ -264,6 +265,7 @@
             form.elements.auth_only.checked = !!item.auth_only;
             form.elements.guest_only.checked = !!item.guest_only;
             form.elements.is_mega.checked = !!item.is_mega;
+            form.elements.fill.value = item.fill || '';
             form.elements.mega_columns.value = item.mega_columns || 4;
             form.elements.column_type.value = item.column_type || 'links';
             form.elements.image_media_id.value = item.image_media_id || '';

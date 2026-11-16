@@ -133,6 +133,7 @@ class MenuService
             'auth_only' => (bool) ($data['auth_only'] ?? $existing?->auth_only ?? false),
             'guest_only' => (bool) ($data['guest_only'] ?? $existing?->guest_only ?? false),
             'is_mega' => (bool) ($data['is_mega'] ?? $existing?->is_mega ?? false),
+            'fill' => array_key_exists('fill', $data) ? ($data['fill'] ?: null) : $existing?->fill,
             'mega_columns' => (int) ($data['mega_columns'] ?? $existing?->mega_columns ?? 4),
             'column_type' => array_key_exists('column_type', $data) ? $data['column_type'] : $existing?->column_type,
             'image_media_id' => array_key_exists('image_media_id', $data) ? $data['image_media_id'] : $existing?->image_media_id,

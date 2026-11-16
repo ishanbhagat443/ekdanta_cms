@@ -4,31 +4,26 @@
     .ek-deep-tab.is-current { background: var(--tk-green); color: var(--tk-ink); }
 }
 
-// Under each group's text: its services with a page of their own, as links in the panel's
-// text colour; 44 px targets that the negative margins keep off the layout.
-.ek-service-deep-dive .ek-deep-pages {
-    display: flex;
-    flex-wrap: wrap;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 600;
-    line-height: 1.2;
+// Desktop: the panels fill the screen (fit S), so what is drawn in them keeps the drawing's frame
+// vertically (--ek-t: where the drawing sits); the big word stays on the bottom edge.
+.ek-service-deep-dive .ek-comp--d section[data-group] > :not([data-deep="word"]) { translate: 0 var(--ek-t, 0px); }
 
-    a {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        margin: calc((1lh - 44px) / 2) 0;
-        color: inherit;
-        text-decoration: underline;
-        text-decoration-thickness: 1.5px;
-        text-underline-offset: 3px;
-    }
-}
+// Under each group's text: its services with a page of their own, as pills (.ek-pills).
+.ek-service-deep-dive .ek-comp--d .ek-deep-pages { --pill-h: 32; --pill-x: 14; --pill-fs: 14; } // the list under them starts 8 units lower
+.ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) .ek-deep-pages { --pill-h: 28; --pill-x: 12; --pill-fs: 13; }
+// Phones and tablets: the pills are taller than one line of text, so the tiles start a little
+// lower, closer together (6 units apart, drawn 12), and still end above the dots.
+.ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) [data-deep="tile"] { top: calc((266 + var(--row) * 134) * var(--u)) !important; }
 
 // Short phones (360 × 640): text at its 13 px floor fills the space above the tiles, so the
-// tiles start lower and are a little shorter (their art keeps its size), and the page links
-// leave out their arrows to stay on one line.
+// tiles start lower and are a little shorter (their art keeps its size).
 @media (max-width: 767.98px) and (max-height: 700px) {
-    .ek-service-deep-dive .ek-comp--m [data-deep="tile"] { top: calc((290 + var(--row) * 128) * var(--u)) !important; height: calc(120 * var(--u)) !important; }
-    .ek-service-deep-dive .ek-deep-pages a > span { display: none; }
+    .ek-service-deep-dive .ek-comp--m [data-deep="tile"] { top: calc((300 + var(--row) * 122) * var(--u)) !important; height: calc(118 * var(--u)) !important; }
+    .ek-service-deep-dive .ek-comp--m .ek-deep-pages { --pill-x: 7; gap: calc(4 * var(--u)); } // three pills keep to one row
+}
+
+// Short desktop screens (1280 × 600): the list's descriptions at their 13 px minimum wrap onto
+// more lines, so its rows sit closer together and stay clear of the group tabs.
+@media (min-width: 992px) and (max-height: 640px) {
+    .ek-service-deep-dive .ek-comp--d section[data-group] > ol { row-gap: calc(8 * var(--u)) !important; }
 }

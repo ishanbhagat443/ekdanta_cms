@@ -15,7 +15,6 @@
     :is(.ek-comp--m, .ek-comp--t) { --u: min(100cqw / 390, 100svh / 844, (100svh - var(--hdr) - var(--gap) - 16px) / 679); }
     .ek-comp--d .ek-art { top: calc(100% - 900 * var(--u)); --ek-t: calc(100svh - 900 * var(--u)); }
     :is(.ek-comp--m, .ek-comp--t) .ek-art { top: calc(100% - 844 * var(--u)); --ek-t: calc(100svh - 844 * var(--u)); }
-    .ek-art > * { --ek-y: 0px; } // screen fit would centre the parts again
 
     .ek-nf-col {
         position: absolute; left: 0; right: 0; top: calc(var(--hdr) - var(--ek-t)); bottom: calc(170 * var(--u));

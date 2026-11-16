@@ -11,19 +11,21 @@ html, body { overflow-x: clip; }
 .ek-comp--d .ek-art { --ek-l: calc((100cqw - 1440 * var(--u)) / 2); --ek-t: calc((100svh - 900 * var(--u)) / 2); }
 :is(.ek-comp--m, .ek-comp--t) .ek-art { --ek-l: calc((100cqw - 390 * var(--u)) / 2); --ek-t: calc((100svh - 844 * var(--u)) / 2); }
 .ek-comp .ek-art { --ek-r: var(--ek-l); --ek-b: var(--ek-t); }
+.ek-comp--d .ek-art { --ek-t: max((100svh - 900 * var(--u)) / 2, 100px - 100 * var(--u)); --ek-b: calc(100svh - 900 * var(--u) - var(--ek-t)); } // may sit below centre (ekdanta.scss)
 @media (max-width: 767.98px) { // phones: the drawing may sit below centre (ekdanta.scss)
   .ek-comp--m .ek-art { --ek-t: max((100svh - 844 * var(--u)) / 2, 75px - 80 * var(--u)); --ek-b: calc(100svh - 844 * var(--u) - var(--ek-t)); }
 }
 
-/* L: left edge. C: centre. R: right edge. Parts are centred vertically (--ek-dy), except
-   parts that sit on the frame's bottom edge in the design (data-ek-v="B"): they sit on the screen's. */
+/* L: left edge. C: centre. R: right edge. Parts keep their place in the frame vertically (it sits where
+   ekdanta.scss puts it), except parts that sit on the frame's bottom edge in the design (data-ek-v="B"):
+   they sit on the screen's. */
 .ek-art > [data-ek-v="B"] { --ek-y: var(--ek-b, 0px); }
-.ek-art > [data-ek-fit="L"] { translate: calc(-1 * var(--ek-l, 0px)) var(--ek-y, var(--ek-dy, 0px)); }
-.ek-art > [data-ek-fit="C"] { translate: calc((var(--ek-r, 0px) - var(--ek-l, 0px)) / 2) var(--ek-y, var(--ek-dy, 0px)); }
-.ek-art > [data-ek-fit="R"] { translate: var(--ek-r, 0px) var(--ek-y, var(--ek-dy, 0px)); }
+.ek-art > [data-ek-fit="L"] { translate: calc(-1 * var(--ek-l, 0px)) var(--ek-y, 0px); }
+.ek-art > [data-ek-fit="C"] { translate: calc((var(--ek-r, 0px) - var(--ek-l, 0px)) / 2) var(--ek-y, 0px); }
+.ek-art > [data-ek-fit="R"] { translate: var(--ek-r, 0px) var(--ek-y, 0px); }
 /* D: a row of parts spread evenly between the left and right pins (--ek-k: 0 … 1, left to right). */
 .ek-art > [data-ek-fit="D"] {
-  translate: calc(var(--ek-k, 0.5) * (var(--ek-l, 0px) + var(--ek-r, 0px)) - var(--ek-l, 0px)) var(--ek-y, var(--ek-dy, 0px));
+  translate: calc(var(--ek-k, 0.5) * (var(--ek-l, 0px) + var(--ek-r, 0px)) - var(--ek-l, 0px)) var(--ek-y, 0px);
 }
 /* A wrapper with nothing in flow takes the frame's box, so its absolutely placed parts keep theirs. */
 .ek-art > [data-ek-box] { position: absolute; inset: 0; }
@@ -34,16 +36,16 @@ html, body { overflow-x: clip; }
 }
 .ek-art > [data-ek-fit="SX"] {
   left: calc(-1 * var(--ek-l, 0px)) !important; right: calc(-1 * var(--ek-r, 0px)) !important; width: auto !important;
-  translate: 0 var(--ek-y, var(--ek-dy, 0px));
+  translate: 0 var(--ek-y, 0px);
 }
 /* W: a row (the footer) widens by the side gaps, so its ends line up with the L and R groups. */
 .ek-art > [data-ek-fit="W"] {
   width: calc(var(--ek-w) * var(--u) + var(--ek-l, 0px) + var(--ek-r, 0px)) !important;
-  translate: calc(-1 * var(--ek-l, 0px)) var(--ek-y, var(--ek-dy, 0px));
+  translate: calc(-1 * var(--ek-l, 0px)) var(--ek-y, 0px);
 }
 /* Z: an image wall zooms from the screen's centre until it covers the screen. */
 .ek-art > [data-ek-fit="Z"] {
-  translate: calc((var(--ek-r, 0px) - var(--ek-l, 0px)) / 2) var(--ek-dy, 0px);
+  translate: calc((var(--ek-r, 0px) - var(--ek-l, 0px)) / 2) 0;
   scale: var(--ek-cover, 1); transform-origin: 50% 50%;
 }
 /* T: a sideways track of full-frame panels. Each panel becomes as wide and tall as the screen.
@@ -57,9 +59,9 @@ html, body { overflow-x: clip; }
 .ek-art > [data-ek-fit="T"] > * {
   width: calc(var(--ek-pw) * var(--u) + var(--ek-l, 0px) + var(--ek-r, 0px)) !important; height: auto !important;
 }
-.ek-art > [data-ek-fit="T"] > * > [data-ek-in="L"] { translate: 0 calc(var(--ek-t, 0px) + var(--ek-dy, 0px)); }
-.ek-art > [data-ek-fit="T"] > * > [data-ek-in="R"] { translate: calc(var(--ek-l, 0px) + var(--ek-r, 0px)) calc(var(--ek-t, 0px) + var(--ek-dy, 0px)); }
-.ek-art > [data-ek-fit="T"] > * > [data-ek-in="C"] { translate: calc((var(--ek-l, 0px) + var(--ek-r, 0px)) / 2) calc(var(--ek-t, 0px) + var(--ek-dy, 0px)); }
+.ek-art > [data-ek-fit="T"] > * > [data-ek-in="L"] { translate: 0 var(--ek-t, 0px); }
+.ek-art > [data-ek-fit="T"] > * > [data-ek-in="R"] { translate: calc(var(--ek-l, 0px) + var(--ek-r, 0px)) var(--ek-t, 0px); }
+.ek-art > [data-ek-fit="T"] > * > [data-ek-in="C"] { translate: calc((var(--ek-l, 0px) + var(--ek-r, 0px)) / 2) var(--ek-t, 0px); }
 /* The services track moves one widened panel per step (its own rule moves one design width). */
 .ek-services-panels .ek-art > [data-ek-fit="T"] {
   transform: translate(calc(var(--ek-f, 0) * -1 * (var(--ek-pw) * var(--u) + var(--ek-l, 0px) + var(--ek-r, 0px)))) !important;

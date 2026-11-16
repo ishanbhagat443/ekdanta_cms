@@ -41,4 +41,12 @@ class BlogHeroSection extends EkdantaSection
             $this->lines('topics', 'Ticker topics (one per line)', "Social media\nMeta ads\nBranding\nPackaging\nWebsites\nProduct shoots\nReels\nCRM\nSales\nFestival marketing\nLead generation\nSEO", 600, false),
         ];
     }
+
+    /** Screen fit: parts its automatic rule places wrongly (see SectionType::fitParts). */
+    public function fitParts(): array
+    {
+        return [
+            '.ek-comp--d .ek-art > div:has(> [data-m="bh-ticker"])' => 'SX', // the topic band runs edge to edge
+        ];
+    }
 }

@@ -142,6 +142,18 @@
     </div>
 </div>
 
+{{-- Sub-items built from the content: new service pages and blog topics show by themselves. --}}
+<div class="form-group">
+    <label class="small mb-1" for="{{ $prefix }}fill">Fill with</label>
+    <select name="fill" id="{{ $prefix }}fill" class="form-control form-control-sm">
+        <option value="">None: the sub-items added here</option>
+        @foreach (\App\Models\MenuItem::FILLS as $fillKey => $fillLabel)
+            <option value="{{ $fillKey }}">{{ $fillLabel }}</option>
+        @endforeach
+    </select>
+    <small class="form-text text-muted">When set, the sub-items are built from the content and any added here are not shown.</small>
+</div>
+
 {{-- Mega menu settings: column count --}}
 <div class="form-group gsm-field-mega" style="display:none;">
     <label><small>Mega Menu Columns</small></label>

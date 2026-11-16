@@ -91,6 +91,7 @@ class EkdantaSectionsTest extends TestCase
     {
         (new EkdantaSiteSeeder)->briefForm(); // the Brief Builder draws a Forms module form
         (new EkdantaSiteSeeder)->collections(); // case studies, services and articles: a section with nothing to show leaves itself out
+        $this->page('service-template', [])->forceFill(['settings' => ['template_for' => 'service']])->save(); // service pages link through it
         foreach (['First article', 'Second article'] as $i => $title) {
             \App\Models\Post::create(['title' => $title, 'slug' => \Illuminate\Support\Str::slug($title), 'status' => 'published', 'published_at' => now()->subDays($i + 1), 'body' => '<h2>One</h2><p>Text.</p>']);
         }
@@ -112,6 +113,7 @@ class EkdantaSectionsTest extends TestCase
         $seeder->collections();
         $seeder->briefForm();
         $seeder->samplePosts(true);
+        $this->page('service-template', [])->forceFill(['settings' => ['template_for' => 'service']])->save();
         $missed = [];
 
         foreach ($this->types() as $key => $type) {
@@ -434,7 +436,28 @@ class EkdantaSectionsTest extends TestCase
 
         $this->assertSame([18, 18], $cards('/notes'), 'nine cards in each layout: the featured article stays above');
         $this->assertSame([18, 2], $cards('/notes?topic=ads'), 'only the Ads article is shown');
+        $this->assertSame([18, 2], $cards('/notes?category=ads'), 'menu items of type Blog Category link ?category=');
         $this->get('/notes?search=leads')->assertOk()->assertSee('Results for “leads”');
+    }
+
+    public function test_service_pages_lists_every_service_with_a_page_by_itself(): void
+    {
+        (new EkdantaSiteSeeder)->collections();
+        $this->page('services', ['ekdanta-service-pages']);
+        $template = $this->page('service-template', []);
+        $template->forceFill(['settings' => ['template_for' => 'service']])->save();
+
+        $html = $this->get('/services')->assertOk()->assertSee('Every service, page by page.')->getContent();
+        $paged = \App\Models\CollectionItem::pick('services')->filter(fn ($s) => $s->get('has_page'));
+        preg_match_all('#<li data-m="sp-pill"><a class="ek-press" href="([^"]+)">#', explode('data-ek-comp="mobile"', $html)[0], $m);
+        $this->assertSame($paged->map(fn ($s) => $s->url())->values()->all(), $m[1], 'one pill per service with a page, in the collection order');
+
+        $seo = \App\Models\CollectionItem::query()->where('collection', 'services')->where('slug', 'seo')->first();
+        $seo->update(['data' => ['has_page' => true] + (array) $seo->data]);
+        $this->get('/services')->assertSee('href="'.url('/services/seo').'"', false); // a new service page shows by itself
+
+        $template->update(['status' => Page::STATUS_DRAFT]);
+        $this->get('/services')->assertDontSee('gsm-section-ekdanta-service-pages', false); // its links would 404: it leaves itself out
     }
 
     public function test_the_article_template_types_its_title_lists_its_headings_and_reads_on(): void

@@ -41,7 +41,9 @@ export default function serviceDeepDive(el, { device, reduced, config, root }) {
                 const sg = s - gi * p.group;
                 if (gi > 0) {
                     const r = reduced ? (sg >= -140 ? p.wipeTo : 0) : ease(clamp((sg - p.wipeFrom) / p.wipeFor)) * p.wipeTo;
-                    g.panel.style.clipPath = `circle(${(r * u).toFixed(1)}px at ${(p.wipeAt[0] * u).toFixed(1)}px ${(p.wipeAt[1] * u).toFixed(1)}px)`;
+                    // desktop: the drawing's frame sits --ek-t down in the full-screen panel
+                    const y = desktop ? `calc(${(p.wipeAt[1] * u).toFixed(1)}px + var(--ek-t, 0px))` : `${(p.wipeAt[1] * u).toFixed(1)}px`;
+                    g.panel.style.clipPath = `circle(${(r * u).toFixed(1)}px at ${(p.wipeAt[0] * u).toFixed(1)}px ${y})`;
                 }
                 if (sg < -500 || sg > p.group + 600) return; // not on screen: leave it as it is
                 const move = (v) => (reduced ? 0 : v);

@@ -47,4 +47,12 @@ class LegalQuestionsSection extends EkdantaSection
             $this->colour('bg', 'Background', $d['bg']),
         ];
     }
+
+    /** Screen fit: parts its automatic rule places wrongly (see SectionType::fitParts). */
+    public function fitParts(): array
+    {
+        return [
+            '.ek-comp--d [data-m="lq-plane"]' => 'C', // with its dotted trail (the svg), so it flies along it
+        ];
+    }
 }

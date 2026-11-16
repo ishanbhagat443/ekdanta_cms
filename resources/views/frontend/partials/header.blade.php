@@ -112,7 +112,7 @@
                                 @foreach ($navMenu->rootItems as $item)
                                     @continue(! $item->isVisibleToCurrentUser())
                                     <li>@include('frontend.partials.menu-item-link', ['item' => $item, 'linkClass' => 'dropdown-item'])</li>
-                                    @foreach ($item->children as $child)
+                                    @foreach ($item->is_mega ? $item->children : $item->subItems() as $child)
                                         @continue(! $child->isVisibleToCurrentUser())
                                         @if ($item->is_mega && $child->children->isNotEmpty())
                                             {{-- Mega column flattened: title as a header, then its links. --}}
@@ -166,13 +166,21 @@
                     <ul class="gsm-nav-overlay__list">
                         @foreach ($navMenu->rootItems as $item)
                             @continue(! $item->isVisibleToCurrentUser())
+                            @php $subs = $item->subItems()->filter(fn ($c) => $c->isVisibleToCurrentUser()); @endphp
                             <li class="gsm-nav-overlay__item" style="--i: {{ $loop->index }}">
-                                @include('frontend.partials.menu-item-link', ['item' => $item, 'linkClass' => 'gsm-nav-overlay__link', 'arrow' => true])
-                                @if ($item->children->isNotEmpty())
-                                    <ul class="gsm-nav-overlay__sub">
-                                        @foreach ($item->children as $child)
-                                            @continue(! $child->isVisibleToCurrentUser())
-                                            <li>@include('frontend.partials.menu-item-link', ['item' => $child, 'linkClass' => 'gsm-nav-overlay__sublink'])</li>
+                                @if ($subs->isEmpty())
+                                    @include('frontend.partials.menu-item-link', ['item' => $item, 'linkClass' => 'gsm-nav-overlay__link', 'arrow' => true])
+                                @else
+                                    {{-- The item goes to its page; the button beside it shows its sub-items. --}}
+                                    <div class="gsm-nav-overlay__row">
+                                        @include('frontend.partials.menu-item-link', ['item' => $item, 'linkClass' => 'gsm-nav-overlay__link'])
+                                        <button type="button" class="gsm-nav-overlay__toggle" aria-expanded="false" aria-controls="gsm-nav-sub-{{ $item->id }}" aria-label="{{ $item->displayLabel() }}: more pages">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+                                        </button>
+                                    </div>
+                                    <ul class="gsm-nav-overlay__sub" id="gsm-nav-sub-{{ $item->id }}" hidden>
+                                        @foreach ($subs as $child)
+                                            <li>@include('frontend.partials.menu-item-link', ['item' => $child, 'linkClass' => 'gsm-nav-overlay__sublink', 'exact' => true])</li>
                                         @endforeach
                                     </ul>
                                 @endif
