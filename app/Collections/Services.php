@@ -25,6 +25,12 @@ class Services extends CollectionType
 
     public const SCENES = ['social' => 'Social media feed', 'ads' => 'Ads dashboard', 'branding' => 'Brand board', 'website' => 'Website build', 'shoots' => 'Camera and reels', 'crm' => 'CRM pipeline'];
 
+    /** Service Pages card icons (frontend/sections/ekdanta/partials/service-icon.blade.php). */
+    public const ICONS = [
+        'chat' => 'Chat bubble', 'megaphone' => 'Megaphone', 'target' => 'Target', 'palette' => 'Palette', 'package' => 'Package', 'monitor' => 'Monitor',
+        'camera' => 'Camera', 'clapperboard' => 'Clapperboard', 'users' => 'People', 'kanban' => 'Board', 'chart' => 'Chart', 'sparkles' => 'Sparkles',
+    ];
+
     public function key(): string { return 'services'; }
     public function label(): string { return 'Services'; }
     public function singular(): string { return 'Service'; }
@@ -47,6 +53,7 @@ class Services extends CollectionType
             $this->toggle('has_page', 'Has its own page'),
             $this->text('group_label', 'Page: group label (e.g. DIGITAL · PERFORMANCE)', null, 80),
             $this->select('scene', 'Page: hero scene', self::SCENES),
+            $this->select('icon', 'Services page: card icon', ['' => 'Automatic (matches the hero scene)'] + self::ICONS),
             $this->colour('hero_bg', 'Page: hero background', null, true),
             $this->colour('hero_fg', 'Page: hero text', null, true),
             $this->colour('hero_glow', 'Page: hero glow', null, true),

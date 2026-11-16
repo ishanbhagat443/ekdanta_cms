@@ -15,6 +15,7 @@
 @use 'ekdanta/faq-deck';
 @use 'ekdanta/brief-builder';
 @use 'ekdanta/service-deep-dive';
+@use 'ekdanta/service-pages';
 @use 'ekdanta/proof-carousel';
 @use 'ekdanta/pricing';
 @use 'ekdanta/next-steps';
@@ -161,40 +162,19 @@ $upright: '(min-width: 768px) and (orientation: portrait) and (max-height: 1366p
     .ek-fin-col > footer { padding-top: calc(6 * var(--u)) !important; }
 }
 
-// Pills in the "ALL SERVICES" style (Deep Dive, Service Pages), drawn in the surrounding text
-// colour so they read on any background: a 1.5 px outline, Poppins 600, a light fill on hover and
-// the site's focus ring. Sizes in design px: --pill-h, --pill-x, --pill-fs. Each keeps a 44 px
-// target (::before), whatever its drawn height.
-.ek-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: calc(6 * var(--u));
-    margin-bottom: 0;
-    padding: 0;
-    list-style: none;
-
-    a {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        height: calc(var(--pill-h) * var(--u));
-        padding: 0 calc(var(--pill-x) * var(--u));
-        border-radius: 999px;
-        box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 45%, transparent);
-        color: inherit;
-        font-family: 'Poppins', sans-serif;
-        font-weight: 600;
-        font-size: max(calc(var(--pill-fs) * var(--u)), 0.8125rem);
-        white-space: nowrap;
-        text-decoration: none;
-        transition: background-color 150ms ease-out, box-shadow 150ms ease-out;
-
-        &::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: max(44px, 100%); translate: 0 -50%; }
-        &:hover { background: color-mix(in srgb, currentColor 14%, transparent); box-shadow: inset 0 0 0 1.5px currentColor; }
+// Expertise Cards on short desktop screens (700 px tall or less): the cards grow to their text
+// at its minimum size, so the row starts a little higher and the space inside the cards is
+// tighter (the bottom padding stays), and the hint stays on the screen, 20 px under them.
+@media (min-width: 992px) and (max-height: 700px) {
+    .ek-expertise-cards .ek-comp--d {
+        .ek-pcards { top: calc(262 * var(--u)) !important; }
+        .ek-pcard__title { margin-top: calc(12 * var(--u)) !important; }
+        .ek-pcard__desc { margin-top: calc(8 * var(--u)) !important; }
+        .ek-pcard__items { padding-top: calc(8 * var(--u)) !important; gap: calc(4 * var(--u)) !important; }
+        .ek-pcard__foot { margin-top: calc(10 * var(--u)) !important; padding-top: calc(10 * var(--u)) !important; }
+        [data-m="menu-hint"] { margin-top: 20px !important; }
     }
 }
-@media (prefers-reduced-motion: reduce) { .ek-pills a { transition: none; } }
-html[data-motion="off"] .ek-pills a { transition: none; }
 
 // Big Brand Finale footer: links and buttons drawn as text (Poppins 600),
 // each with a 44 px target that the negative margins keep off the layout.

@@ -380,8 +380,9 @@ document.querySelectorAll('[data-gsm-menu-open]').forEach((button) => {
 });
 
 // Header dropdowns (nav-menu, .gsm-dd): the item goes to its page; hovering with a mouse or
-// the caret button (Enter, Space, a tap) opens its card. Esc, leaving, focus moving out or
-// a tap outside closes it.
+// the caret button (Enter, Space, a tap) opens its card. Esc (wherever focus is, so also
+// while only the mouse is over it), leaving, focus moving out or a tap outside closes it;
+// after Esc it opens again when the mouse comes back or from the caret.
 const dropdowns = [...document.querySelectorAll('[data-gsm-dd]')];
 const setDropdown = (dd, open) => {
     clearTimeout(dd.closeTimer);
@@ -396,16 +397,15 @@ dropdowns.forEach((dd) => {
         if (e.pointerType === 'mouse') dd.closeTimer = setTimeout(() => setDropdown(dd, false), 150);
     });
     dd.addEventListener('focusout', (e) => { if (!dd.contains(e.relatedTarget)) setDropdown(dd, false); });
-    dd.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && dd.classList.contains('is-open')) {
-            setDropdown(dd, false);
-            caret.focus();
-        }
-    });
 });
 if (dropdowns.length) {
     document.addEventListener('pointerdown', (e) => dropdowns.forEach((dd) => {
         if (!dd.contains(e.target) && dd.classList.contains('is-open')) setDropdown(dd, false);
+    }));
+    document.addEventListener('keydown', (e) => dropdowns.forEach((dd) => {
+        if (e.key !== 'Escape' || !dd.classList.contains('is-open')) return;
+        setDropdown(dd, false);
+        if (dd.contains(document.activeElement)) dd.querySelector('.gsm-dd__caret').focus();
     }));
 }
 

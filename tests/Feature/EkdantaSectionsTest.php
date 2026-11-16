@@ -449,8 +449,15 @@ class EkdantaSectionsTest extends TestCase
 
         $html = $this->get('/services')->assertOk()->assertSee('Every service, page by page.')->getContent();
         $paged = \App\Models\CollectionItem::pick('services')->filter(fn ($s) => $s->get('has_page'));
-        preg_match_all('#<li data-m="sp-pill"><a class="ek-press" href="([^"]+)">#', explode('data-ek-comp="mobile"', $html)[0], $m);
-        $this->assertSame($paged->map(fn ($s) => $s->url())->values()->all(), $m[1], 'one pill per service with a page, in the collection order');
+        preg_match_all('#<li data-m="sp-card">\s*<a class="ek-sp-card" href="([^"]+)">#', explode('data-ek-comp="mobile"', $html)[0], $m);
+        $this->assertSame($paged->map(fn ($s) => $s->url())->values()->all(), $m[1], 'one card per service with a page, in the collection order');
+        $this->assertStringContainsString('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>', $html); // no icon set: Social media's matches its hero scene (chat)
+        $this->assertStringContainsString('A name, logo, look and packaging that people remember and trust.', $html); // no one-liner: the promise
+        $this->assertStringContainsString('Explore</span>', $html);
+
+        $meta = \App\Models\CollectionItem::query()->where('collection', 'services')->where('slug', 'meta-ads')->first();
+        $meta->update(['data' => ['icon' => 'megaphone'] + (array) $meta->data]);
+        $this->get('/services')->assertSee('<path d="m3 11 18-5v12L3 14v-3z"/>', false); // the icon picked in Services
 
         $seo = \App\Models\CollectionItem::query()->where('collection', 'services')->where('slug', 'seo')->first();
         $seo->update(['data' => ['has_page' => true] + (array) $seo->data]);

@@ -353,6 +353,24 @@ class MenuBuilderTest extends TestCase
         $this->actingAs($admin)->postJson("/cms/menus/{$menu->id}/items", ['label' => 'X', 'link_type' => 'url', 'url' => '/', 'fill' => 'everything'])->assertStatus(422);
     }
 
+    public function test_the_editor_opens_an_item_with_its_fill_so_saving_it_unchanged_keeps_it(): void
+    {
+        $admin = $this->admin();
+        $menu = Menu::create(['name' => 'Main Menu']);
+        $services = $menu->items()->create(['label' => 'Services', 'link_type' => 'url', 'url' => '/services', 'fill' => 'service_pages']);
+        $services->children()->create(['menu_id' => $menu->id, 'label' => 'Typed by hand', 'link_type' => 'url', 'url' => '/x']);
+
+        $html = $this->actingAs($admin)->get("/cms/menus/{$menu->id}/edit")->assertOk()->getContent();
+        preg_match("#data-item='([^']+)'#", $html, $m);
+        $item = json_decode(html_entity_decode($m[1]), true);
+        $this->assertSame('service_pages', $item['fill'], 'the edit form gets the fill');
+        $this->assertStringContainsString('Filled automatically: Service pages', $html);
+        $this->assertStringContainsString('Not shown on the site while “Fill with” is on', $html); // the hand-added sub-item
+
+        $this->actingAs($admin)->putJson("/cms/menu-items/{$services->id}", $item)->assertOk(); // what the form sends back
+        $this->assertSame('service_pages', $services->fresh()->fill);
+    }
+
     public function test_a_dropdown_item_stays_a_link_with_a_caret_and_the_phone_menu_folds_it(): void
     {
         $this->seed(\Database\Seeders\HeaderSeeder::class);

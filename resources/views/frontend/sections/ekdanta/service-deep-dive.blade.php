@@ -51,22 +51,31 @@
                                     <span style="{{ $mob ? 'display: block;' : '' }} font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u($v([14, 12])) }}, 0.75rem); letter-spacing: 0.12em; color: {{ $group->get('deep_kicker') ?: $ink }}">{{ str_replace(['{n}', '{total}', '{word}'], [sprintf('%02d', $gi + 1), sprintf('%02d', $total), $group->get('word')], $t['kicker']) }}</span>
                                     <h2 id="{{ $section->id }}-{{ $comp[0] }}-{{ $group->slug }}" style="margin: {{ ek_u($v([6, 2])) }} 0 0; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: {{ ek_u($v([80, 44])) }}; line-height: 1; letter-spacing: -0.05em">{{ $group->title }}</h2>
                                 </div>
-                                <div data-deep="text" style="position: absolute; left: {{ ek_u($v([96, 24])) }}; top: {{ ek_u($v([262, 152])) }}; width: {{ ek_u($v([640, 342])) }}">
+                                {{-- Desktop: the text, its page buttons and the services list are one column, so the
+                                     list follows the buttons; it widens on short screens (13 px text wraps onto fewer
+                                     lines) and stops short of the tiles. --}}
+                                @unless ($mob)
+                                    <div class="ek-deep-col" style="position: absolute; left: {{ ek_u(96) }}; top: {{ ek_u(262) }}; width: min(max({{ ek_u(660) }}, 640px), calc(100% - {{ ek_u(764) }}))">
+                                @endunless
+                                <div data-deep="text" style="{{ $mob ? 'position: absolute; left: '.ek_u(24).'; top: '.ek_u(152).'; width: '.ek_u(342) : '' }}">
                                     <p style="margin: 0; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: max({{ ek_u($v([30, 17])) }}, 0.8125rem); letter-spacing: {{ $v([-0.03, -0.02]) }}em; color: {{ $line }}">{{ $group->get('hinglish') }}</p>
-                                    <p style="margin: {{ ek_u($v([10, 4])) }} 0 0; {{ $mob ? '' : 'width: '.ek_u(600).';' }} font-size: max({{ ek_u($v([19, 13.5])) }}, 0.8125rem); line-height: {{ $v([1.5, 1.42]) }}; color: {{ $group->get('deep_text') ?: $ink }}">{{ ($group->get('deep_description') ?: $group->get('description')) }}</p>
+                                    <p style="margin: {{ ek_u($v([10, 4])) }} 0 0; {{ $mob ? '' : 'width: max('.ek_u(600).', 100% - '.ek_u(60).');' }} font-size: max({{ ek_u($v([19, 13.5])) }}, 0.8125rem); line-height: {{ $v([1.5, 1.42]) }}; color: {{ $group->get('deep_text') ?: $ink }}">{{ ($group->get('deep_description') ?: $group->get('description')) }}</p>
                                     @if (($pages = $paged->filter(fn ($s) => $s->get('group') === $group->slug))->isNotEmpty())
-                                        <p class="ek-deep-pages ek-pills" style="margin: {{ ek_u($v([12, 6])) }} 0 0">
-                                            @foreach ($pages as $page)<a href="{{ $page->url() }}">{{ $page->get('short_name') ?: $page->title }}</a>@endforeach
+                                        {{-- Buttons: solid, ink on light and green panels, white on dark ones; the full
+                                             title when the group has one page, short names when several share the row. --}}
+                                        <p class="ek-deep-pages {{ $dark ? 'is-on-dark' : '' }} {{ strtoupper($bg) === '#2EB45D' ? 'is-on-green' : '' }}" style="margin: {{ $mob ? ek_u(6) : 'max(20px, '.ek_u(20).')' }} 0 0">
+                                            @foreach ($pages as $page)<a href="{{ $page->url() }}">{{ ! $mob && $pages->count() === 1 ? $page->title : ($page->get('short_name') ?: $page->title) }}@unless ($mob)<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>@endunless</a>@endforeach
                                         </p>
                                     @endif
                                 </div>
 
                                 @unless ($mob)
-                                    <ol style="position: absolute; left: {{ ek_u(96) }}; top: {{ ek_u($pages->isNotEmpty() ? 428 : 420) }}; width: {{ ek_u(660) }}; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: {{ ek_u(22) }} {{ ek_u(28) }}">
+                                    <ol style="margin: {{ $pages->isNotEmpty() ? 'max(24px, '.ek_u(24).')' : ek_u(46) }} 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: {{ ek_u(22) }} {{ ek_u(28) }}">
                                         @foreach ($items as $k => $item)
                                             <li data-deep="item" style="display: flex; gap: {{ ek_u(12) }}"><span aria-hidden="true" style="width: {{ ek_u(30) }}; height: {{ ek_u(30) }}; flex-shrink: 0; border-radius: 50%; box-shadow: inset 0 0 0 {{ ek_u(1.5) }} {{ $ink }}; background: {{ $badge }}; color: {{ $group->get('badge_text') ?: '#FFFFFF' }}; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: max({{ ek_u(12.5) }}, 0.78125rem); display: flex; align-items: center; justify-content: center">{{ sprintf('%02d', $k + 1) }}</span><span style="display: flex; flex-direction: column; gap: {{ ek_u(4) }}"><span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: max({{ ek_u(18) }}, 0.8125rem); line-height: 1.25; letter-spacing: -0.02em">{{ $item->title }}</span><span style="font-size: max({{ ek_u(15) }}, 0.8125rem); line-height: 1.42; color: {{ $group->get('deep_text') ?: $ink }}">{{ $item->get('one_liner') }}</span></span></li>
                                         @endforeach
                                     </ol>
+                                    </div>
                                 @endunless
 
                                 @foreach ($items as $k => $item)
