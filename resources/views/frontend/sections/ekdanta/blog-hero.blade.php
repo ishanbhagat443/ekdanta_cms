@@ -23,6 +23,23 @@
             <div class="ek-stage" data-ek-stage style="background: #FFFFFF">
                 <div class="ek-art">
                     <div data-ek-fit="S" aria-hidden="true" style="position: absolute; inset: 0; background-image: linear-gradient(rgba(13,20,16,0.045) {{ ek_u(1) }}, transparent {{ ek_u(1) }}); background-size: 100% {{ ek_u(38) }}; background-position: 0 {{ ek_u(14) }}"></div>
+                    {{-- The stack of latest posts. Phones: where drawn, or 26 units under the search form,
+                         whichever is lower: text at its minimum size pushes it down instead of under it. --}}
+                    @php $stackHtml = ''; @endphp
+                    @if ($stack->isNotEmpty())
+                        @php ob_start(); @endphp
+                        <div aria-hidden="true" data-m="bh-stack" style="position: absolute; {{ $mob ? 'left: '.ek_x(86).'; top: max(100% + '.ek_u(26).', '.ek_u(350).')' : 'left: '.ek_x(900).'; top: '.ek_u(200) }}; width: {{ ek_x($v([380, 171])) }}; height: {{ ek_u($v([470, 212])) }}">
+                            <div style="position: absolute; left: 0; top: 0; width: {{ ek_x(380) }}; height: {{ ek_u(470) }}; {{ $mob ? 'transform: scale(0.45); transform-origin: 0 0' : '' }}">
+                                @foreach ($stack as $post)
+                                    <div data-m="bh-card" style="position: absolute; inset: 0; border-radius: {{ ek_u(26) }}; overflow: hidden; background: #FFFFFF; box-shadow: 0 {{ ek_u(40) }} {{ ek_u(80) }} {{ ek_u(-36) }} rgba(13,20,16,0.55), inset 0 0 0 {{ ek_u(1) }} rgba(13,20,16,0.06)">
+                                        <div style="height: {{ ek_u(260) }}; background: var(--tk-paper) url({{ $post->featuredMedia?->web_url }}) center top / cover no-repeat"></div>
+                                        <div style="padding: {{ ek_u(22) }} {{ ek_u(24) }}; display: flex; flex-direction: column; gap: {{ ek_u(10) }}"><span style="align-self: flex-start; padding: {{ ek_u(5) }} {{ ek_u(10) }}; border-radius: 999px; background: #D9F2E1; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: {{ ek_u(11) }}; letter-spacing: 0.06em; color: var(--tk-green-deep)">{{ mb_strtoupper((string) $post->categories->first()?->name) }}</span><span style="font-family: 'Poppins', sans-serif; font-weight: 800; font-size: {{ ek_u(23) }}; line-height: 1.2; letter-spacing: -0.03em">{{ $post->title }}</span><span style="font-size: {{ ek_u(14) }}; color: var(--tk-muted)">{{ str_replace('{author}', $post->displayAuthor(), (string) $d['byline']) }}</span></div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                        @php $stackHtml = ob_get_clean(); @endphp
+                    @endif
                     <div data-m="bh-text" style="position: absolute; left: {{ ek_x($v([96, 24])) }}; top: {{ ek_u($v([130, 80])) }}; width: {{ ek_x($v([700, 342])) }}">
                         <div data-m="bh-masthead" style="display: flex; align-items: center; gap: {{ ek_u(12) }}; padding-bottom: {{ ek_u($v([14, 10])) }}; border-bottom: {{ ek_u(3) }} solid var(--tk-ink); width: {{ ek_x($v([600, 342])) }}"><span style="font-family: 'Poppins', sans-serif; font-weight: 800; font-size: max({{ ek_u($v([15, 12])) }}, 0.75rem); letter-spacing: 0.14em">{{ $t['masthead'] }}</span><span style="margin-left: auto; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u($v([13, 12])) }}, 0.75rem); color: var(--tk-muted)">{{ $t['masthead_right'] }}</span></div>
                         <h1 style="margin: {{ ek_u($v([18, 12])) }} 0 0; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: max({{ ek_u($v([122, 62])) }}, 0.8125rem); line-height: 0.98; letter-spacing: -0.05em">
@@ -35,20 +52,10 @@
                             <input type="search" name="search" value="{{ request('search') }}" aria-label="{{ $d['search_label'] }}" placeholder="{{ $t['placeholder'] }}" style="flex: 1; min-width: 0; height: {{ ek_u($v([44, 40])) }}; border: 0; background: none; font-size: max({{ ek_u($v([17, 15])) }}, 0.8125rem); color: var(--tk-ink)">
                             <button type="submit" class="ek-press" style="height: {{ ek_u($v([44, 38])) }}; padding: 0 {{ ek_u($v([20, 14])) }}; border: 0; border-radius: 999px; background: var(--tk-ink); color: #FFFFFF; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u($v([15, 14])) }}, 0.8125rem); cursor: pointer">{{ $t['search_button'] }}</button>
                         </form>
+                        {!! $mob ? $stackHtml : '' !!}
                     </div>
 
-                    @if ($stack->isNotEmpty())
-                        <div aria-hidden="true" data-m="bh-stack" style="position: absolute; left: {{ ek_x($v([900, 110])) }}; top: {{ ek_u($v([200, 430])) }}; width: {{ ek_x($v([380, 171])) }}; height: {{ ek_u($v([470, 212])) }}">
-                            <div style="position: absolute; left: 0; top: 0; width: {{ ek_x(380) }}; height: {{ ek_u(470) }}; {{ $mob ? 'transform: scale(0.45); transform-origin: 0 0' : '' }}">
-                                @foreach ($stack as $post)
-                                    <div data-m="bh-card" style="position: absolute; inset: 0; border-radius: {{ ek_u(26) }}; overflow: hidden; background: #FFFFFF; box-shadow: 0 {{ ek_u(40) }} {{ ek_u(80) }} {{ ek_u(-36) }} rgba(13,20,16,0.55), inset 0 0 0 {{ ek_u(1) }} rgba(13,20,16,0.06)">
-                                        <div style="height: {{ ek_u(260) }}; background: var(--tk-paper) url({{ $post->featuredMedia?->web_url }}) center top / cover no-repeat"></div>
-                                        <div style="padding: {{ ek_u(22) }} {{ ek_u(24) }}; display: flex; flex-direction: column; gap: {{ ek_u(10) }}"><span style="align-self: flex-start; padding: {{ ek_u(5) }} {{ ek_u(10) }}; border-radius: 999px; background: #D9F2E1; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: {{ ek_u(11) }}; letter-spacing: 0.06em; color: var(--tk-green-deep)">{{ mb_strtoupper((string) $post->categories->first()?->name) }}</span><span style="font-family: 'Poppins', sans-serif; font-weight: 800; font-size: {{ ek_u(23) }}; line-height: 1.2; letter-spacing: -0.03em">{{ $post->title }}</span><span style="font-size: {{ ek_u(14) }}; color: var(--tk-muted)">{{ str_replace('{author}', $post->displayAuthor(), (string) $d['byline']) }}</span></div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
+                    {!! $mob ? '' : $stackHtml !!}
 
                     @if ($topics)
                         <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{ ek_u($v([790, 770])) }}; height: {{ ek_u($v([62, 52])) }}; background: var(--tk-ink); color: #FFFFFF; overflow: hidden; display: flex; align-items: center">
