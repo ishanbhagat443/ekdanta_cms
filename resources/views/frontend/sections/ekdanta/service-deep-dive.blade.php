@@ -54,16 +54,20 @@
                                 {{-- Desktop: the text, its page buttons and the services list are one column, so the
                                      list follows the buttons; it widens on short screens (13 px text wraps onto fewer
                                      lines) and stops short of the tiles. --}}
-                                @unless ($mob)
+                                {{-- Phones and tablets: the text, its buttons and the tiles are one column down to the
+                                     dots, so the tiles follow the buttons and share what height is left. --}}
+                                @if ($mob)
+                                    <div class="ek-deep-mcol" style="position: absolute; left: {{ ek_u(24) }}; top: {{ ek_u(152) }}; width: {{ ek_u(342) }}; height: {{ ek_u(510) }}; display: flex; flex-direction: column">
+                                @else
                                     <div class="ek-deep-col" style="position: absolute; left: {{ ek_u(96) }}; top: {{ ek_u(262) }}; width: min(max({{ ek_u(660) }}, 640px), calc(100% - {{ ek_u(764) }}))">
-                                @endunless
-                                <div data-deep="text" style="{{ $mob ? 'position: absolute; left: '.ek_u(24).'; top: '.ek_u(152).'; width: '.ek_u(342) : '' }}">
+                                @endif
+                                <div data-deep="text">
                                     <p style="margin: 0; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: max({{ ek_u($v([30, 17])) }}, 0.8125rem); letter-spacing: {{ $v([-0.03, -0.02]) }}em; color: {{ $line }}">{{ $group->get('hinglish') }}</p>
                                     <p style="margin: {{ ek_u($v([10, 4])) }} 0 0; {{ $mob ? '' : 'width: max('.ek_u(600).', 100% - '.ek_u(60).');' }} font-size: max({{ ek_u($v([19, 13.5])) }}, 0.8125rem); line-height: {{ $v([1.5, 1.42]) }}; color: {{ $group->get('deep_text') ?: $ink }}">{{ ($group->get('deep_description') ?: $group->get('description')) }}</p>
                                     @if (($pages = $paged->filter(fn ($s) => $s->get('group') === $group->slug))->isNotEmpty())
                                         {{-- Buttons: solid, ink on light and green panels, white on dark ones; the full
                                              title when the group has one page, short names when several share the row. --}}
-                                        <p class="ek-deep-pages {{ $dark ? 'is-on-dark' : '' }} {{ strtoupper($bg) === '#2EB45D' ? 'is-on-green' : '' }}" style="margin: {{ $mob ? ek_u(6) : 'max(20px, '.ek_u(20).')' }} 0 0">
+                                        <p class="ek-deep-pages {{ $dark ? 'is-on-dark' : '' }} {{ strtoupper($bg) === '#2EB45D' ? 'is-on-green' : '' }}" style="margin-top: max({{ $v(['20px', '14px']) }}, {{ ek_u($v([20, 14])) }})">
                                             @foreach ($pages as $page)<a href="{{ $page->url() }}">{{ ! $mob && $pages->count() === 1 ? $page->title : ($page->get('short_name') ?: $page->title) }}@unless ($mob)<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>@endunless</a>@endforeach
                                         </p>
                                     @endif
@@ -75,18 +79,26 @@
                                             <li data-deep="item" style="display: flex; gap: {{ ek_u(12) }}"><span aria-hidden="true" style="width: {{ ek_u(30) }}; height: {{ ek_u(30) }}; flex-shrink: 0; border-radius: 50%; box-shadow: inset 0 0 0 {{ ek_u(1.5) }} {{ $ink }}; background: {{ $badge }}; color: {{ $group->get('badge_text') ?: '#FFFFFF' }}; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: max({{ ek_u(12.5) }}, 0.78125rem); display: flex; align-items: center; justify-content: center">{{ sprintf('%02d', $k + 1) }}</span><span style="display: flex; flex-direction: column; gap: {{ ek_u(4) }}"><span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: max({{ ek_u(18) }}, 0.8125rem); line-height: 1.25; letter-spacing: -0.02em">{{ $item->title }}</span><span style="font-size: max({{ ek_u(15) }}, 0.8125rem); line-height: 1.42; color: {{ $group->get('deep_text') ?: $ink }}">{{ $item->get('one_liner') }}</span></span></li>
                                         @endforeach
                                     </ol>
-                                    </div>
                                 @endunless
+                                @if ($mob)
+                                    <div class="ek-deep-tiles" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: var(--tgap) {{ ek_u(12) }}; margin-top: max(16px, {{ ek_u(16) }})">
+                                @else
+                                    </div>
+                                @endif
 
                                 @foreach ($items as $k => $item)
-                                    @php [$x, $y] = $mob ? [24 + ($k % 2) * 177, 252 + intdiv($k, 2) * 140] : [812 + ($k % 2) * 274, 130 + intdiv($k, 2) * 212]; @endphp
-                                    <div aria-hidden="true" data-deep="tile" data-tile="{{ $item->get('tile') }}" style="--row: {{ intdiv($k, 2) }}; position: absolute; {{ $mob ? 'left: '.ek_u($x) : 'right: '.ek_u(1440 - 258 - $x) }}; top: {{ ek_u($y) }}; width: {{ ek_u($v([258, 165])) }}; height: {{ ek_u($v([196, 128])) }}; border-radius: {{ ek_u($v([20, 16])) }}; overflow: hidden; background: {{ $tileBg }}; box-shadow: {{ $tileShadow }}">
-                                        <div style="position: absolute; left: 0; top: 0; width: {{ ek_u(258) }}; height: {{ ek_u(150) }}; {{ $mob ? 'transform-origin: 0 0; transform: scale(0.6395);' : '' }}">
+                                    @php [$x, $y] = [812 + ($k % 2) * 274, 130 + intdiv($k, 2) * 212]; @endphp
+                                    <div aria-hidden="true" data-deep="tile" data-tile="{{ $item->get('tile') }}" style="position: {{ $mob ? 'relative' : 'absolute; right: '.ek_u(1440 - 258 - $x).'; top: '.ek_u($y).'; width: '.ek_u(258).'; height: '.ek_u(196) }}; border-radius: {{ ek_u($v([20, 16])) }}; overflow: hidden; background: {{ $tileBg }}; box-shadow: {{ $tileShadow }}">
+                                        {{-- Phones: the art (drawn 258 x 150) scales to the tile (--ts), centred above its caption. --}}
+                                        <div style="position: absolute; {{ $mob ? 'left: 50%; top: max(0px, (100% - (32 + 150 * var(--ts)) * var(--u)) / 2); transform-origin: 50% 0; transform: translateX(-50%) scale(var(--ts));' : 'left: 0; top: 0;' }} width: {{ ek_u(258) }}; height: {{ ek_u(150) }}">
                                             @includeIf('frontend.sections.ekdanta.tiles.'.$item->get('tile'))
                                         </div>
                                         <div style="position: absolute; left: {{ ek_u($v([16, 10])) }}; right: {{ ek_u($v([12, 8])) }}; bottom: {{ ek_u($v([14, 9])) }}; display: flex; align-items: center; gap: {{ ek_u($v([8, 6])) }}; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: {{ ek_u($v([13.5, 11])) }}; {{ $mob ? 'line-height: 1.15;' : 'letter-spacing: -0.01em;' }} color: {{ $dark ? 'var(--tk-line-3)' : 'var(--tk-ink)' }}"><span style="width: {{ ek_u($v([22, 17])) }}; height: {{ ek_u($v([22, 17])) }}; flex-shrink: 0; border-radius: 50%; background: {{ $capBadge }}; color: var(--tk-ink); font-size: {{ ek_u($v([10.5, 8.5])) }}; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ sprintf('%02d', $k + 1) }}</span>{{ $item->get('short_name') ?: $item->title }}</div>
                                     </div>
                                 @endforeach
+                                @if ($mob)
+                                    </div></div>
+                                @endif
 
                                 @if ($mob)
                                     <div aria-hidden="true" style="position: absolute; left: {{ ek_u(24) }}; top: {{ ek_u(674) }}; display: flex; gap: {{ ek_u(4) }}">

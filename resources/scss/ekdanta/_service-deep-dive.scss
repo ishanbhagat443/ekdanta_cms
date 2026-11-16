@@ -57,26 +57,27 @@
     &.is-on-dark a:hover { background: var(--tk-green, #2EB45D); }
     &.is-on-green a:hover { background: #FFFFFF; }
 }
-// Phones and tablets: no spare height above the tiles, so the buttons keep the drawn pill size
-// (28 units, no arrow); the 44 px target stays.
-.ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) .ek-deep-pages { gap: calc(6 * var(--u)); }
-.ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) .ek-deep-pages a { height: calc(28 * var(--u)); padding: 0 calc(12 * var(--u)); font-size: max(calc(13 * var(--u)), 0.8125rem); }
+// Phones and tablets: 34 px or taller (40 on tablets), 14 px under the text, short names, no arrow
+// (Digital's three keep to one row). The tiles follow 16 px under them (.ek-deep-tiles).
+.ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) .ek-deep-pages { gap: max(8px, calc(8 * var(--u))); }
+.ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) .ek-deep-pages a { height: max(34px, calc(30 * var(--u))); padding: 0 max(10px, calc(12 * var(--u))); font-size: max(13px, calc(14 * var(--u))); }
+@media (min-width: 768px) { .ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) .ek-deep-pages a { height: max(40px, calc(30 * var(--u))); } }
 
 @media (prefers-reduced-motion: reduce) { .ek-service-deep-dive .ek-deep-pages :is(a, svg) { transition: none; transform: none !important; } }
 html[data-motion="off"] .ek-service-deep-dive .ek-deep-pages :is(a, svg) { transition: none; transform: none !important; }
 
-// Phones and tablets: the buttons are taller than one line of text, so the tiles start a little
-// lower, closer together (6 units apart, drawn 12), and still end above the dots.
-.ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) [data-deep="tile"] { top: calc((266 + var(--row) * 134) * var(--u)) !important; }
+// Phones and tablets: the six tiles share the height between the buttons and the dots, so they are
+// shorter on shorter screens; their art (--ts: its scale, drawn 0.6395 in a 128-unit tile) keeps
+// 32 units clear for the caption.
+.ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) { --ts: 0.58; --tgap: calc(6 * var(--u)); }
+@media (max-height: 800px) { .ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) { --ts: 0.5; } }
 
-// Short phones (360 × 640): text at its 13 px floor fills the space above the tiles, so the
-// tiles start lower and are a little shorter.
-@media (max-width: 767.98px) and (max-height: 700px) {
-    .ek-service-deep-dive .ek-comp--m [data-deep="tile"] { top: calc((300 + var(--row) * 122) * var(--u)) !important; height: calc(118 * var(--u)) !important; }
-    // their art scales with them (118 / 128 of the phone's 0.6395), centred, so a two-line caption stays clear of it
-    .ek-service-deep-dive .ek-comp--m [data-deep="tile"] > :first-child { transform: translateX(calc(6.45 * var(--u))) scale(0.5895) !important; }
-    .ek-service-deep-dive .ek-comp--m .ek-deep-pages { gap: calc(4 * var(--u)); } // three buttons keep to one row
-    .ek-service-deep-dive .ek-comp--m .ek-deep-pages a { padding: 0 calc(7 * var(--u)); }
+// Short phones (360 x 640): the text at its 13 px floor takes more of the drawing, so the tiles are
+// closer together and Digital's three buttons may use the drawing's right margin to keep one row.
+@media (max-height: 700px) {
+    .ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) { --ts: 0.45; --tgap: calc(4 * var(--u)); }
+    .ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) .ek-deep-pages { gap: 6px; margin-right: calc(-18 * var(--u)); }
+    .ek-service-deep-dive :is(.ek-comp--m, .ek-comp--t) .ek-deep-pages a { padding: 0 7px; }
 }
 
 // Short desktop screens (1280 × 600): the list's descriptions at their 13 px minimum wrap onto
