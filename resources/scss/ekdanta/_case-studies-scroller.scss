@@ -63,7 +63,7 @@
         overflow-x: auto;
         scrollbar-width: none;
         mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
-        .ek-case-tab { min-width: min(40px, calc(48 * var(--u))); }
+        .ek-case-tab { min-width: min(40px, calc(48 * var(--u))); min-height: 24px; } // short phones: 32 units fall under 24 px
     }
 }
 

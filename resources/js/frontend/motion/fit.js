@@ -87,7 +87,10 @@ function tag(comp, stage, art) {
     s.setProperty('--ek-r', px(r));
     s.setProperty('--ek-t', px(t));
     s.setProperty('--ek-b', px(b));
-    s.setProperty('--ek-dy', px((sh - ah) / 2 - t)); // 0 when the box is already centred
+    // Desktop parts are centred vertically (0 when the box is); a phone drawing sits where
+    // ekdanta.scss puts it (below centre on short phones, clear of the header).
+    const dy = isD ? (sh - ah) / 2 - t : 0;
+    s.setProperty('--ek-dy', px(dy));
     s.setProperty('--ek-cover', Math.max(sw / aw, sh / ah).toFixed(4));
 
     const found = [];
@@ -119,7 +122,6 @@ function tag(comp, stage, art) {
         found.push([el, a, fixed, v]);
     }
 
-    const dy = (sh - ah) / 2 - t;
     // how far the CSS moves a part, in screen px
     const moved = (p) => [p[1] === 'L' || p[1] === 'W' ? -l : p[1] === 'R' ? r : p[1] === 'S' || p[1] === 'SX' ? 0 : (r - l) / 2, p[3] === 'B' ? b : dy];
     let beam = null;

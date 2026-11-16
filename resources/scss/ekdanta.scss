@@ -116,6 +116,16 @@ $upright: '(min-width: 768px) and (orientation: portrait) and (max-height: 1366p
     height: calc(844 * var(--u));
 }
 
+// Phones: the header pill keeps its size (bottom edge 67 px) while the drawing scales, so on
+// short phones it covered the first line of text (drawn from 80 units down). The drawing is
+// at most as big as leaves that line 8 px clear (75 px from the top) with the drawing on the
+// screen's bottom edge, and sits no higher than that; taller phones keep it centred, as before
+// (fit.js: no re-centring). 390 × 844 and up: unchanged.
+@media (max-width: 767.98px) {
+    .ek-comp--m:has(> .ek-stage) { --u: min(100cqw / 390, 100svh / 844, (100svh - 75px) / 764); } // stages, not sections in the page flow
+    .ek-comp--m .ek-art { top: max((100% - 844 * var(--u)) / 2, 75px - 80 * var(--u)); }
+}
+
 // Big Brand Finale on short phones (360 × 640): text at its minimum size makes
 // the card taller than drawn, so it sits a little higher and tighter, and the
 // footer line (with "Pause animations") still fits under it.

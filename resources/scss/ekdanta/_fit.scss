@@ -11,6 +11,9 @@ html, body { overflow-x: clip; }
 .ek-comp--d .ek-art { --ek-l: calc((100cqw - 1440 * var(--u)) / 2); --ek-t: calc((100svh - 900 * var(--u)) / 2); }
 :is(.ek-comp--m, .ek-comp--t) .ek-art { --ek-l: calc((100cqw - 390 * var(--u)) / 2); --ek-t: calc((100svh - 844 * var(--u)) / 2); }
 .ek-comp .ek-art { --ek-r: var(--ek-l); --ek-b: var(--ek-t); }
+@media (max-width: 767.98px) { // phones: the drawing may sit below centre (ekdanta.scss)
+  .ek-comp--m .ek-art { --ek-t: max((100svh - 844 * var(--u)) / 2, 75px - 80 * var(--u)); --ek-b: calc(100svh - 844 * var(--u) - var(--ek-t)); }
+}
 
 /* L: left edge. C: centre. R: right edge. Parts are centred vertically (--ek-dy), except
    parts that sit on the frame's bottom edge in the design (data-ek-v="B"): they sit on the screen's. */
