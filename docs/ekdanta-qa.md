@@ -278,3 +278,67 @@ Fill these in the CMS, then run your Steps 2.4 and 3 again:
 - Blog → "SAMPLE – Why your factory needs reels, not just brochures": the new "Lede" field holds the article page's longer line. Check it at the top of the article.
 - Block Library → Big Brand Finale: "Footer: page links" now lists the menus and is set to "Ekdanta main menu" (it was empty). Check the footer links.
 - After publishing the pages and posts, check the 404 page's search and the Blog page on the live site (without ?preview=1).
+
+## Fixes, 30 Dec 2026, round 14 — Brand Shelves fits any number of logos
+
+Checked with today's 44 brands and with the 67 Ishan is about to add
+(Manufacturing 30, Food and beverage 9, Retail 13, Services 15), at
+360 x 640, 368 x 646, 393 x 677, 390 x 844, 430 x 932, 768 x 1024,
+820 x 1180, 1280 x 600, 1366 x 657, 1520 x 700, 1440 x 900 and 1920 x 1080.
+Re-run any time with `node tests/e2e/brand-shelves.mjs` against a dev server.
+
+| Item | What was checked | Result |
+|---|---|---|
+| Shelves follow their counts | Each shelf is `ceil(logos / columns)` rows tall; no fixed tops. At 44 brands the layout still reproduces the approved artboards (desktop logos 135 px and shelves on the drawn line at 1440 x 900; phone pitch 29 units) | Pass |
+| Logos stay on their shelf | All 67 logos inside their own shelf's width, below its header, at all 12 sizes | Pass |
+| Nothing overlaps | No logo on a label, a count, a fill bar, another shelf, the heading, the subtitle, the Instagram link or the stats row; no two shelves overlap; the stats row stays inside the artboard | Pass |
+| Counts and bars | Every counter ends at its shelf's real total and every bar fills, at both counts | Pass |
+| Logo size | Phones 50.3–59.2 px at 67 brands (54.7–81.6 at 44); desktop 86 px at 1440 x 900 (135 at 44). Short desktops scale with the whole composition: 53.8 px at 1280 x 600, where everything is drawn at 62.5 % | Pass |
+| Phone side space | Head, both shelf columns and the stats row on 12.0 px and screen − 12 px, to the pixel, at all five phone sizes | Pass |
+| Phone stats row | 43.2–44.0 px at 360–393 wide (was about 76 px); values 16 px, labels 11 px and never over two lines; `mobile_label` used where set | Pass |
+| No sideways scroll | 360 px to 1920 px | Pass |
+| Round 13 motion kept | Logos settle on their own in about 2 s, scatter on the way back up, settle again, stay settled past the section, and are never left mid-air | Pass |
+| Reduced motion and Pause | Settled shelves and final counts within 350 ms, nothing turned, nothing moving | Pass |
+| JavaScript off | Logos already on their shelves with the real totals, side space held, nothing over the stats row | Pass |
+| Tablet shelf header | The 26-unit header box now applies to tablets too; at their type sizes the name and bar overran it by about a unit and the first logo row sat on the fill bar | Fixed |
+
+Known limit (`shortcut:` note in `BrandShelvesSection::layout()`): three columns of
+logos no smaller than the readable floor hold about 39 brands in one industry on
+desktop, whose stage is pinned and cannot grow. Past that the shelves run into the
+stats row. Upgrade when one industry nears 39.
+
+## Fixes, 30 Dec 2026, round 15 — Brand Shelves on phones: the flip wall
+
+Ishan: "the logo is looking very small and it does not look proper … each logo
+should be properly visible and properly readable." On a phone the shelves drew
+a logo about 58 x 21 px. Phones now draw industry tabs over a 3 x 3 wall of
+logo cards instead, nine brands to a page; tablets and desktop keep the
+shelves, so the view draws a tablet composition of its own.
+
+Checked with today's 44 brands and with 67 (Manufacturing 30 — four pages —
+Food and beverage 9, Retail 13, Services 15), at 360 x 640, 368 x 646,
+375 x 667, 393 x 677, 390 x 844, 412 x 915 and 430 x 932, plus the tablet and
+desktop sizes of round 14. Re-run with `node tests/e2e/brand-shelves.mjs`
+against a dev server: 323 checks at 44 brands, 324 at 67, all passing.
+
+| Item | What was checked | Result |
+|---|---|---|
+| Logo size | Logos are 85.3–104.0 px wide across the seven phone sizes, on cards of 106.7–116.7 x 59.4–72.3 px (115 x 64 at 393 wide, as asked). Every logo is contained inside 80 % / 60 % of its card, none cropped, none blown up past its own pixels | Pass |
+| Tabs | One line, one tab per industry that has brands, in the Clients order, each with its live count; the row scrolls sideways and never widens the page; 44.0 px tall, text 13.0–14.3 px; `role="tablist"` / `role="tab"` with `aria-selected`, and the panel points at the open tab | Pass |
+| Wall | Nine cards a page, three across, three rows tall whatever the count; a part-filled last page shows only what it has and the wall keeps its height | Pass |
+| Pager | A dot per page of the open industry plus "1 / N"; the active dot is green and carries `aria-current`; a dot is 8 px drawn and 44 px to tap | Pass |
+| Entrance and auto-play | The cards flip in on a diagonal wave (row + column x 70 ms, 600 ms a flip) when the section reaches the middle of the screen, the tab counts run up from 0, and the wall pages itself every 2.5 s through an industry and on to the next tab, looping | Pass |
+| Controls | A tab, a dot or a sideways swipe moves the wall and holds the auto-play off for 8 s; a short drag or a downward scroll is not a swipe; the arrow keys walk the tablist; a tap always wins over the auto-play behind it | Pass |
+| Stops when unwatched | Nothing plays while the section is off screen or the browser tab is hidden, and it picks up again on return | Pass |
+| Nothing stuck mid-flip | Scrolling away during a wave and coming back leaves no card half-turned and none blank | Pass |
+| Side space and header | Head, wall and stats on 12.0 px and screen − 12 px, to the pixel, at all seven sizes; the heading clears the 67 px header pill; no sideways scroll | Pass |
+| One screen | The section is exactly one screen tall at every phone size, in the page flow, with no pin | Pass |
+| Reduced motion and Pause | The settled wall and the real counts, no flips and no auto-play; tabs, dots and swipe still work | Pass |
+| JavaScript off | Every brand on the wall with its logo and its tab count. Bootstrap's reboot hides `[hidden]` with `!important`, so the rule that shows the other pages again needs the same weight — without it only the first nine read | Fixed |
+| Tablet and desktop unchanged | Both still pinned and scroll-linked, all 67 logos inside their own shelf at every size, nothing on a label or a count | Pass |
+| A stalled logo | An image whose `decode()` never settles no longer freezes the wall: the wait is capped at one flip | Fixed |
+
+Tests: `tests/js/flip-wall.test.mjs` (18, the paging and the auto-play against
+jsdom), `tests/Feature/BrandShelvesWallTest.php` (6, the markup built from
+Collections → Clients), `tests/js/shelves.test.mjs` (now tablet and desktop
+only, the phone clock having gone with the shelves).

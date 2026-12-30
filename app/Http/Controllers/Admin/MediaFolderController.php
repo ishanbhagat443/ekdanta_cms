@@ -24,7 +24,9 @@ class MediaFolderController extends Controller
             'parent_id' => ['nullable', 'integer', 'exists:media_folders,id'],
         ]);
 
-        $folder = $this->mediaService->createFolder($data['name'], $data['parent_id'] ?? null);
+        // createFolder() takes ?int, and the `integer` rule checks without
+        // casting: a form post would hand it the string "7".
+        $folder = $this->mediaService->createFolder($data['name'], MediaFolder::idFrom($data['parent_id'] ?? null));
 
         return response()->json(['folder' => $folder], 201);
     }

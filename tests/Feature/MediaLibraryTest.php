@@ -286,4 +286,132 @@ class MediaLibraryTest extends TestCase
             ->assertSee('media-library')
             ->assertDontSee('main-sidebar');
     }
+
+    /**
+     * The live crash: a chosen folder arrives from FormData as text, and
+     * MediaService::upload() takes ?int.
+     */
+    public function test_upload_into_a_folder_lands_in_that_folder(): void
+    {
+        $folder = MediaFolder::create(['name' => 'Logos']);
+
+        $response = $this->actingAs($this->admin())->post('/cms/media', [
+            'files' => [UploadedFile::fake()->image('logo.png')],
+            'folder_id' => (string) $folder->id,   // as the browser sends it
+        ]);
+
+        $response->assertCreated();
+        $media = Media::firstOrFail();
+        $this->assertSame($folder->id, $media->folder_id, 'the file is in the folder that was open');
+        $this->assertIsInt($media->folder_id);
+    }
+
+    public function test_upload_with_no_folder_lands_at_the_top_level(): void
+    {
+        $response = $this->actingAs($this->admin())->post('/cms/media', [
+            'files' => [UploadedFile::fake()->image('loose.png')],
+        ]);
+
+        $response->assertCreated();
+        $this->assertNull(Media::firstOrFail()->folder_id);
+    }
+
+    /** The library says "", "root" or "all" for the top level. */
+    public function test_a_folder_that_is_not_a_number_means_the_top_level(): void
+    {
+        foreach (['', 'root', 'all', 'null'] as $i => $value) {
+            $this->actingAs($this->admin())->post('/cms/media', [
+                'files' => [UploadedFile::fake()->image("top{$i}.png")],
+                'folder_id' => $value,
+            ])->assertCreated();
+        }
+
+        $this->assertSame(4, Media::query()->whereNull('folder_id')->count());
+    }
+
+    public function test_a_folder_that_does_not_exist_is_refused(): void
+    {
+        $this->actingAs($this->admin())->post('/cms/media', [
+            'files' => [UploadedFile::fake()->image('nowhere.png')],
+            'folder_id' => '4242',
+        ])->assertSessionHasErrors('folder_id');
+
+        $this->assertSame(0, Media::query()->count());
+    }
+
+    /** Every picture kind the library takes, into a folder. */
+    public function test_png_jpg_webp_and_svg_all_upload_into_a_folder(): void
+    {
+        $folder = MediaFolder::create(['name' => 'Brand']);
+
+        $files = [
+            UploadedFile::fake()->image('a.png'),
+            UploadedFile::fake()->image('b.jpg'),
+            UploadedFile::fake()->image('c.webp'),
+            UploadedFile::fake()->createWithContent(
+                'd.svg',
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4"/></svg>',
+            ),
+        ];
+
+        foreach ($files as $file) {
+            $this->actingAs($this->admin())
+                ->post('/cms/media', ['files' => [$file], 'folder_id' => (string) $folder->id])
+                ->assertCreated();
+        }
+
+        $this->assertSame(4, $folder->media()->count());
+        $this->assertSame(['a.png', 'b.jpg', 'c.webp', 'd.svg'], Media::query()->orderBy('id')->pluck('filename')->all());
+    }
+
+    public function test_moving_an_item_to_a_folder_stores_a_number(): void
+    {
+        $folder = MediaFolder::create(['name' => 'Moved']);
+        $this->actingAs($this->admin())->post('/cms/media', ['files' => [UploadedFile::fake()->image('m.png')]]);
+        $media = Media::firstOrFail();
+
+        $this->actingAs($this->admin())
+            ->putJson('/cms/media/'.$media->id, ['folder_id' => (string) $folder->id])
+            ->assertOk();
+
+        $this->assertSame($folder->id, $media->fresh()->folder_id);
+        $this->assertIsInt($media->fresh()->folder_id);
+    }
+
+    public function test_saving_a_title_alone_does_not_move_the_item(): void
+    {
+        $folder = MediaFolder::create(['name' => 'Stay']);
+        $this->actingAs($this->admin())->post('/cms/media', [
+            'files' => [UploadedFile::fake()->image('s.png')], 'folder_id' => (string) $folder->id,
+        ]);
+        $media = Media::firstOrFail();
+
+        // What the details modal sends: no folder_id at all.
+        $this->actingAs($this->admin())
+            ->putJson('/cms/media/'.$media->id, ['title' => 'Renamed', 'is_decorative' => 0])
+            ->assertOk();
+
+        $this->assertSame($folder->id, $media->fresh()->folder_id, 'it stays where it was');
+    }
+
+    public function test_a_sub_folder_can_be_made_from_a_form_post(): void
+    {
+        $parent = MediaFolder::create(['name' => 'Parent']);
+
+        $this->actingAs($this->admin())
+            ->post('/cms/media-folders', ['name' => 'Child', 'parent_id' => (string) $parent->id])
+            ->assertCreated();
+
+        $this->assertSame($parent->id, MediaFolder::query()->where('name', 'Child')->sole()->parent_id);
+    }
+
+    public function test_browsing_a_folder_by_name_shows_the_top_level(): void
+    {
+        MediaFolder::create(['name' => 'Somewhere']);
+
+        $this->actingAs($this->admin())
+            ->getJson('/cms/media/browse?folder=all')
+            ->assertOk()
+            ->assertJsonPath('folders.0.name', 'Somewhere');
+    }
 }

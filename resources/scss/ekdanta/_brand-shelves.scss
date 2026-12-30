@@ -11,11 +11,18 @@
 //   --ek-bs-x0    left column, and the head's and stats row's left edge
 //   --ek-bs-x1    right column
 //   --ek-bs-w     one shelf's width
-//   --ek-bs-slot  how far the second logo in a row sits from the first: the
-//                 shelf less one logo, so the pair lines up with the shelf's
-//                 two edges — the same edges the name and the count sit on
+//   --ek-bs-tile  one logo's width: as drawn, or as much of the shelf as the
+//                 row's logos can share, whichever is smaller
+//   --ek-bs-step  from one logo in a row to the next, so the row lines up with
+//                 the shelf's two edges — the same edges the name and the
+//                 count sit on
+//   --ek-bs-row   from one logo row to the next: a logo's height and a gap
 //   --ek-bs-span  the head's width
 //   --ek-bs-end   the stats row's right edge, as an inset
+//
+// The last three come from the view, which gets them from
+// BrandShelvesSection::layout() — they hold the shelves' logo count, which
+// only PHP knows. The rest are here, because they hold the screen's width.
 //
 // These are the ONE source of truth for that geometry. brand-shelves.blade.php
 // draws from them (so the no-JS layout is already the right one) and
@@ -30,7 +37,9 @@
 @property --ek-bs-x0 { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @property --ek-bs-x1 { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @property --ek-bs-w { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --ek-bs-slot { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ek-bs-tile { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ek-bs-step { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ek-bs-row { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @property --ek-bs-span { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @property --ek-bs-end { syntax: '<length>'; inherits: true; initial-value: 0px; }
 
@@ -41,7 +50,6 @@
     --ek-bs-x0: calc(24 * var(--u));
     --ek-bs-x1: calc(206 * var(--u));
     --ek-bs-w: calc(160 * var(--u));
-    --ek-bs-slot: calc(80 * var(--u));
     --ek-bs-span: calc(342 * var(--u));
     --ek-bs-end: calc(24 * var(--u));
 }
@@ -60,45 +68,266 @@
         --ek-bs-span: calc(100cqw - 24px);
         --ek-bs-w: calc((100cqw - 24px - var(--ek-bs-gap, 0px)) / 2);
         --ek-bs-x1: calc(var(--ek-bs-x0) + var(--ek-bs-w) + var(--ek-bs-gap, 0px));
-        --ek-bs-slot: calc(var(--ek-bs-w) - var(--ek-bs-tile, 0px));
+    }
+}
+
+// The design leaves 26 units between a shelf's top and its first row of
+// logos, and the name, the count and the fill bar all live in it. At the
+// type sizes this composition uses they do not fit: the name's line box
+// alone runs to 22–30 px against a 19–29 px budget, which pushed the bar
+// 8–12 px DOWN, under the logos, and left the name's own glyphs under a
+// pixel clear of them. Tablets draw this composition too, and at their
+// larger --u the name and the bar overran the box by about a unit, so the
+// logos landed on the bar there as well.
+// So the header is that 26-unit box, the two line boxes are their own type
+// size, and the bar sits on the box's bottom edge, a unit clear of the
+// first row. Nothing is clipped: a name with nowhere to go overflows (and
+// can wrap), which is the one thing that must never be cut off.
+.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) [data-m="shelf"] {
+    height: calc(26 * var(--u));
+}
+
+.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) [data-m="shelf"] > div:first-child {
+    line-height: 1;
+    gap: calc(6 * var(--u));
+}
+
+// The industry name takes the room it needs and wraps rather than being
+// cut off; the count keeps its own width beside it.
+.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) [data-m="shelf"] > div:first-child > span:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) [data-m="shelf-count"] {
+    flex: 0 0 auto;
+}
+
+// Pinned to the header box's bottom edge, so the row above can be any
+// height without ever pushing the bar into the logos. With both `bottom`
+// and `height` set the view's inline margin-top no longer applies.
+.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) [data-m="shelf"] > div:nth-child(2) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(1 * var(--u));
+}
+
+// Phones, round 15: tabs over a 3 x 3 flip wall, in place of the shelves.
+//
+// The shelves drew a logo about 58 x 21 px on a phone — too small to read a
+// wordmark like "Syasi Designers LLP". Nine cards to a page gives each logo
+// about 115 x 64 px instead. This is laid out in screen px, not in design
+// units off the 390-unit artboard: a card has to be a readable size on the
+// glass, not a share of a drawing. sections/ekdanta/flip-wall.js pages it.
+//
+// Only phones ever see this. Tablets draw the view's tablet composition, and
+// ekdanta.scss hides .ek-comp--m wherever a .ek-comp--t exists.
+.ek-comp--m:has(> .ek-bw) { height: auto; }
+
+.ek-bw {
+    --bw-side: 12px;                // the floating header's own side space
+    --bw-gap: 8px;
+    --bw-card: calc((100cqw - var(--bw-side) * 2 - var(--bw-gap) * 2) / 3);
+    --bw-row: calc(var(--bw-card) * 64 / 115);
+
+    display: flex;
+    flex-direction: column;
+    gap: calc(14 * var(--u));
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;              // .ek-stage clips; the wall is in the page flow
+    // The header pill's bottom edge is 67 px down and does not scale, so the
+    // heading clears it on a short phone as well as a tall one.
+    padding: max(80px, calc(96 * var(--u))) var(--bw-side) calc(28 * var(--u));
+    background: var(--tk-paper);
+}
+
+.ek-bw__head {
+    h2 {
+        margin: 0;
+        font-family: 'Poppins', sans-serif;
+        font-weight: 800;
+        font-size: calc(34 * var(--u));
+        line-height: 1.02;
+        letter-spacing: -0.045em;
     }
 
-    // The design leaves 26 units between a shelf's top and its first row of
-    // logos, and the name, the count and the fill bar all live in it. At the
-    // phone type sizes they do not fit: the name's line box alone runs to 22–30
-    // px against a 19–29 px budget, which pushed the bar 8–12 px DOWN, under
-    // the logos, and left the name's own glyphs under a pixel clear of them.
-    // So the header is that 26-unit box, the two line boxes are their own type
-    // size, and the bar sits on the box's bottom edge, a unit clear of the
-    // first row. Nothing is clipped: a name with nowhere to go overflows (and
-    // can wrap), which is the one thing that must never be cut off.
-    .ek-brand-shelves .ek-comp--m [data-m="shelf"] {
-        height: calc(26 * var(--u));
+    p {
+        margin: calc(8 * var(--u)) 0 0;
+        font-size: max(calc(15 * var(--u)), 0.8125rem);
+        line-height: 1.45;
+        color: var(--tk-muted);
     }
 
-    .ek-brand-shelves .ek-comp--m [data-m="shelf"] > div:first-child {
-        line-height: 1;
+    a {
+        display: inline-block;
+        margin-top: calc(6 * var(--u));
+        font-family: 'Poppins', sans-serif;
+        font-weight: 600;
+        font-size: max(calc(13 * var(--u)), 0.8125rem);
+        color: var(--tk-green-deep);
+    }
+}
+
+// One line of tabs that scrolls sideways rather than wrapping. The negative
+// margin lets a tab reach the screen edge while scrolling, without the row
+// itself widening the page.
+.ek-bw__tabs {
+    display: flex;
+    gap: 8px;
+    margin-inline: calc(var(--bw-side) * -1);
+    padding-inline: var(--bw-side);
+    // Room for the focus ring's 8 px halo: a scrolling row clips in both
+    // directions, so the padding is cancelled by the margin and nothing moves.
+    margin-block: -8px;
+    padding-block: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
+}
+
+.ek-bw__tab {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;               // the tap target, whatever the type scale does
+    padding: 0 14px;
+    border: 1px solid var(--tk-line-2);
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: var(--tk-ink);
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    font-size: max(calc(13 * var(--u)), 0.8125rem);
+    white-space: nowrap;
+    cursor: pointer;
+
+    b { font-weight: 700; color: var(--tk-green-text-sm); }
+
+    &[aria-selected='true'] {
+        background: var(--tk-ink);
+        border-color: var(--tk-ink);
+        color: #FFFFFF;
+
+        b { color: #FFFFFF; }
+    }
+}
+
+// Always three rows tall, however few logos the last page holds: the empty
+// slots simply hold no card. grid-auto-rows only comes into play with no
+// JavaScript, where every brand is shown at once.
+.ek-bw__wall {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, var(--bw-row));
+    grid-auto-rows: var(--bw-row);
+    gap: var(--bw-gap);
+    touch-action: pan-y;            // a sideways swipe pages; the page still scrolls
+}
+
+.ek-bw__card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: #FFFFFF;
+    box-shadow: 0 6px 16px -10px rgba(13, 20, 16, 0.45);
+    backface-visibility: hidden;
+
+    // Contain inside a fixed box, so a wide wordmark and a square mark are
+    // both whole and neither is cropped or stretched.
+    img {
+        display: block;
+        width: 80%;
+        height: 60%;
+        object-fit: contain;
+    }
+}
+
+// With no JavaScript nothing can page the wall, so it shows every brand.
+// Bootstrap's reboot hides [hidden] with !important, which is also what hides
+// the cards off the open page; showing them again needs the same weight.
+html:not(.js-enabled) .ek-bw__card[hidden] { display: flex !important; }
+
+.ek-bw__pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+}
+
+.ek-bw__dots {
+    display: flex;
+    gap: 6px;
+}
+
+.ek-bw__dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--tk-line-2);
+    cursor: pointer;
+
+    // A dot is drawn small and tapped big.
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -18px;
+    }
+
+    &[aria-current='true'] { background: var(--tk-green); }
+}
+
+.ek-bw__page {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    font-size: max(calc(12 * var(--u)), 0.75rem);
+    color: var(--tk-muted);
+}
+
+// The same compact band as round 14, under the pager. It is not pushed to the
+// bottom of the screen: that left a gap between the pager and the stats.
+.ek-bw__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    gap: calc(6 * var(--u)) calc(12 * var(--u));
+    margin: 0;              // a dl carries a margin of its own
+    padding-top: calc(10 * var(--u));
+    border-top: calc(1 * var(--u)) solid var(--tk-line-2);
+
+    > div {
+        display: flex;
+        align-items: baseline;
         gap: calc(6 * var(--u));
     }
 
-    // The industry name takes the room it needs and wraps rather than being
-    // cut off; the count keeps its own width beside it.
-    .ek-brand-shelves .ek-comp--m [data-m="shelf"] > div:first-child > span:first-child {
-        flex: 1 1 auto;
-        min-width: 0;
+    dd {
+        margin: 0;
+        font-family: 'Poppins', sans-serif;
+        font-weight: 800;
+        font-size: max(calc(20 * var(--u)), 1rem);
+        line-height: 1;
+        letter-spacing: -0.04em;
     }
 
-    .ek-brand-shelves .ek-comp--m [data-m="shelf-count"] {
-        flex: 0 0 auto;
-    }
-
-    // Pinned to the header box's bottom edge, so the row above can be any
-    // height without ever pushing the bar into the logos. With both `bottom`
-    // and `height` set the view's inline margin-top no longer applies.
-    .ek-brand-shelves .ek-comp--m [data-m="shelf"] > div:nth-child(2) {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: calc(1 * var(--u));
+    dt {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-weight: 400;
+        font-size: max(calc(11 * var(--u)), 0.6875rem);
+        line-height: 1.2;
+        color: var(--tk-muted);
     }
 }

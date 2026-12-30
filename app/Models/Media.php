@@ -31,6 +31,7 @@ class Media extends Model
     protected $casts = [
         'variants' => 'array',
         'is_decorative' => 'boolean',
+        'folder_id' => 'integer',
         'size' => 'integer',
         'width' => 'integer',
         'height' => 'integer',

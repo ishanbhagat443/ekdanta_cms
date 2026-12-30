@@ -128,7 +128,12 @@ class EkdantaSectionsTest extends TestCase
                 ]);
                 app(\App\Services\PageRenderService::class)->flushCache($page);
                 $html = $this->get('/t-'.$key)->assertOk()->getContent();
-                [$desktop, $phone] = array_pad(explode('data-ek-comp="mobile"', explode('data-ek-comp="desktop"', $html, 2)[1] ?? '', 2), 2, '');
+                // A section may draw a tablet composition between the two
+                // (Brand Shelves does), and that one carries the phone text,
+                // so the desktop slice ends at the next composition.
+                $after = explode('data-ek-comp="desktop"', $html, 2)[1] ?? '';
+                $desktop = explode('data-ek-comp="', $after, 2)[0];
+                $phone = explode('data-ek-comp="mobile"', $after, 2)[1] ?? '';
                 if (str_contains($desktop, 'Deskmark'.$field['key']) && str_contains($phone, 'Phonemark'.$field['key'])
                     && ! str_contains($phone, 'Deskmark'.$field['key']) && ! str_contains($desktop, 'Phonemark'.$field['key'])) {
                     $shown = true;

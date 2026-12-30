@@ -39,7 +39,7 @@ class MediaController extends Controller
     /** AJAX: folder tree + paginated media for current view. */
     public function browse(Request $request): JsonResponse
     {
-        $folderId = $request->filled('folder') ? (int) $request->input('folder') : null;
+        $folderId = MediaFolder::idFrom($request->input('folder'));
         $search = $request->string('search')->toString() ?: null;
         $type = $request->string('type')->toString() ?: null;
 
@@ -86,6 +86,11 @@ class MediaController extends Controller
     /** AJAX: update title / alt / decorative / move to folder. */
     public function update(Request $request, Media $medium): JsonResponse
     {
+        // Only when it was sent: an absent folder_id leaves the item where it is.
+        if ($request->has('folder_id')) {
+            $request->merge(['folder_id' => MediaFolder::idFrom($request->input('folder_id'))]);
+        }
+
         $data = $request->validate([
             'title' => ['nullable', 'string', 'max:191'],
             'alt' => ['nullable', 'string', 'max:191'],

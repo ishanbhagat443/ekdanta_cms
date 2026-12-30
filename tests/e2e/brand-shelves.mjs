@@ -1,332 +1,378 @@
 /**
- * Ekdanta · Brand Shelves on phones, checked in a real browser at the six
- * sizes from the round-13 brief. Run against a dev server:
+ * Ekdanta · Brand Shelves in a real browser.
+ *
  *   php artisan serve --port=8003
- *   node tests/e2e/brand-shelves.mjs
+ *   node tests/e2e/brand-shelves.mjs            (EK_URL overrides the address)
+ *
+ * Phones draw the flip wall (round 15): industry tabs over a 3 x 3 grid of
+ * logo cards. Tablets and desktop keep the shelves the logos fly onto, sized
+ * from the real counts (round 14). Neither set of checks knows how many
+ * brands there are — run it with today's and with the counts to come.
  */
 import { chromium } from 'playwright';
 
 const URL = process.env.EK_URL || 'http://127.0.0.1:8003/';
-const SIZES = [[360, 640], [375, 667], [390, 844], [393, 677], [412, 915], [430, 932]];
-const PAD = 12;
-const TOTALS = { Manufacturing: 16, 'Food and beverage': 8, Retail: 8, Services: 12 };
+let failed = 0;
+const ok = (cond, msg) => { console.log(`    ${cond ? 'ok  ' : 'FAIL'}  ${msg}`); if (!cond) failed++; };
 
-let failures = 0;
-const ok = (cond, label) => {
-    if (!cond) { failures++; console.log('    FAIL  ' + label); } else { console.log('    ok    ' + label); }
+const PHONES = [[360, 640], [368, 646], [375, 667], [393, 677], [390, 844], [412, 915], [430, 932]];
+const TABLETS = [[768, 1024], [820, 1180]];
+const DESKTOPS = [[1280, 600], [1366, 657], [1440, 900], [1920, 1080]];
+
+const hits = (a, b, slack = 0.5) =>
+    a.left < b.right - slack && b.left < a.right - slack && a.top < b.bottom - slack && b.top < a.bottom - slack;
+
+const frame = () => {
+    const el = document.querySelector('.ek-brand-shelves');
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.35, behavior: 'instant' });
 };
-const near = (got, want, tol, label) => ok(Math.abs(got - want) <= tol, `${label} (${got.toFixed(1)}, want ${want}±${tol})`);
 
-/** Everything the checks need, read from the live page in one go. */
-const probe = () => {
-    const sec = document.querySelector('.ek-brand-shelves');
-    const comp = sec.querySelector('[data-ek-comp="mobile"]');
-    const art = comp.querySelector('.ek-art');
-    const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
-    const shelves = [...comp.querySelectorAll('[data-m="shelf"]')].map((s) => ({
-        label: s.querySelector('span').textContent.trim(),
-        count: Number(s.querySelector('[data-m="shelf-count"]').textContent),
-        fill: Number(/scaleX\(([\d.]+)\)/.exec(s.querySelector('[data-m="shelf-fill"]').style.transform)?.[1] ?? 0),
-        box: box(s),
-        labelEm: (() => { // the glyph band, not the line box
-            const el = s.querySelector('span');
-            const r = el.getBoundingClientRect();
-            const fs = parseFloat(getComputedStyle(el).fontSize);
-            return { l: r.left, r: r.right, t: r.top + r.height / 2 - fs / 2, b: r.top + r.height / 2 + fs / 2 };
-        })(),
-        labelH: s.querySelector('span').getBoundingClientRect().height,
-        labelFs: parseFloat(getComputedStyle(s.querySelector('span')).fontSize),
-        labelScrollW: s.querySelector('span').scrollWidth,
-        labelClientW: s.querySelector('span').clientWidth,
-        barBox: box(s.querySelector('[data-m="shelf-fill"]').parentElement),
-    }));
+// --- the phone flip wall ---------------------------------------------------
+
+const wallProbe = () => {
+    const comp = document.querySelector('.ek-brand-shelves [data-ek-comp="mobile"]');
+    const box = (el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height };
+    };
+    const cards = [...comp.querySelectorAll('.ek-bw__card')];
+    // What is really on the screen, not what carries the hidden attribute:
+    // with no JavaScript the stylesheet shows every card in spite of it.
+    const live = cards.filter((c) => c.getClientRects().length > 0);
+    const head = comp.querySelector('.ek-bw__head');
+
     return {
-        docScrollW: document.documentElement.scrollWidth,
+        shown: comp.offsetParent !== null,
+        scrollW: document.documentElement.scrollWidth,
         innerW: window.innerWidth,
-        head: box(comp.querySelector('[data-m="brand-head"]')),
-        stats: box(comp.querySelector('[data-m="brand-stats"]')),
-        statsOpacity: Number(getComputedStyle(comp.querySelector('[data-m="brand-stats"]')).opacity),
-        statNumbers: [...comp.querySelectorAll('[data-m="brand-count"]')].map((n) => (n.querySelector('[aria-hidden]') ?? n).textContent.trim()),
-        shelves,
-        art: box(art),
-        tiles: [...comp.querySelector('[data-m="tiles"]').children].map((t) => ({
-            shelf: Number(t.dataset.shelf), col: Number(t.dataset.col),
-            op: Number(t.style.opacity || 1), box: box(t),
-            turned: /rotate\((-?[\d.]+)deg\)/.exec(t.style.transform)?.[1] ?? '0',
+        section: box(comp.closest('.ek')),
+        head: box(head),
+        headParts: [...head.children].map(box),
+        tabs: [...comp.querySelectorAll('.ek-bw__tab')].map((t) => ({
+            ...box(t),
+            name: t.firstChild.textContent.trim(),
+            count: Number(t.querySelector('[data-m="wall-tab-count"]').textContent),
+            selected: t.getAttribute('aria-selected') === 'true',
+            role: t.getAttribute('role'),
+            fs: parseFloat(getComputedStyle(t).fontSize),
         })),
+        tabsRole: comp.querySelector('.ek-bw__tabs')?.getAttribute('role'),
+        tabsScrollW: comp.querySelector('.ek-bw__tabs')?.scrollWidth,
+        tabsClientW: comp.querySelector('.ek-bw__tabs')?.clientWidth,
+        total: cards.length,
+        perIndustry: cards.reduce((m, c) => { m[c.dataset.industry] = (m[c.dataset.industry] || 0) + 1; return m; }, {}),
+        live: live.length,
+        liveIndustries: [...new Set(live.map((c) => c.dataset.industry))],
+        wall: box(comp.querySelector('.ek-bw__wall')),
+        cols: new Set(live.map((c) => Math.round(c.getBoundingClientRect().left))).size,
+        card: live[0] && box(live[0]),
+        logos: live.map((c) => {
+            const i = c.querySelector('img');
+            const r = i.getBoundingClientRect();
+            return { w: r.width, h: r.height, natural: i.naturalWidth, alt: i.alt, complete: i.complete };
+        }),
+        turning: live.filter((c) => c.getAnimations().some((a) => a.playState === 'running')).length,
+        halfTurned: live.filter((c) => {
+            const t = getComputedStyle(c).transform;
+            return t !== 'none' && !/matrix\(1, 0, 0, 1/.test(t) && !/matrix3d\(1, 0, 0, 0, 0, 1/.test(t);
+        }).length,
+        faded: live.filter((c) => Number(getComputedStyle(c).opacity) < 0.99).length,
+        dots: comp.querySelectorAll('.ek-bw__dot').length,
+        active: [...comp.querySelectorAll('.ek-bw__dot')].findIndex((d) => d.getAttribute('aria-current') === 'true'),
+        page: comp.querySelector('.ek-bw__page')?.textContent.trim(),
+        stats: box(comp.querySelector('.ek-bw__stats')),
+        statValues: [...comp.querySelectorAll('.ek-bw__stats dd')].map((d) => d.textContent.trim()),
     };
 };
 
+function checkWall(d, w) {
+    const pages = (n) => Math.max(1, Math.ceil(n / 9));
+    ok(d.scrollW <= d.innerW + 0.5, `no sideways page scroll (${d.scrollW} vs ${d.innerW})`);
+    ok(d.tabsRole === 'tablist' && d.tabs.every((t) => t.role === 'tab'), 'tabs are a real tablist');
+    ok(d.tabs.filter((t) => t.selected).length === 1, 'exactly one tab is selected');
+    ok(new Set(d.tabs.map((t) => Math.round(t.top))).size === 1, 'the tabs stay on one line');
+    ok(d.tabs.every((t) => t.h >= 43.5), `every tab is a 44 px target (${Math.min(...d.tabs.map((t) => t.h)).toFixed(1)})`);
+    ok(d.tabs.every((t) => t.fs >= 12.9), `tab text is at least 13 px (${Math.min(...d.tabs.map((t) => t.fs)).toFixed(1)})`);
+    ok(d.tabs.every((t) => t.count === Number(d.perIndustry[d.tabs.indexOf(t)])), `tab counts match the brands (${d.tabs.map((t) => t.count).join('/')})`);
+
+    // 12 px side space, and the header pill never covers the heading.
+    ok(Math.abs(d.head.left - 12) < 1.2, `12 px on the left (${d.head.left.toFixed(1)})`);
+    ok(Math.abs(d.innerW - d.wall.right - 12) < 1.2, `12 px on the right (${(d.innerW - d.wall.right).toFixed(1)})`);
+    ok(d.head.top >= 67, `the heading clears the header pill (${d.head.top.toFixed(1)} >= 67)`);
+
+    // The wall: nine at a time, three across, three rows tall, always.
+    const open = Number(d.liveIndustries[0] ?? 0);
+    const want = Math.min(9, Number(d.perIndustry[open]));
+    ok(d.live === want, `${want} cards on the open page (${d.live})`);
+    ok(d.liveIndustries.length === 1, `only one industry is on the wall (${d.liveIndustries.join(',')})`);
+    ok(d.cols === Math.min(3, d.live), `three logos across (${d.cols})`);
+    ok(d.dots === pages(Number(d.perIndustry[open])), `one dot per page (${d.dots})`);
+    ok(d.page === `${d.active + 1} / ${d.dots}`, `the pager reads "${d.page}"`);
+
+    // Cards and logos: big enough to read, never cropped or blown up.
+    const near = w / 393;
+    ok(Math.abs(d.card.w - 115 * near) < 9, `cards are about ${Math.round(115 * near)} px wide (${d.card.w.toFixed(1)})`);
+    ok(Math.abs(d.card.h - 64 * near) < 7, `and about ${Math.round(64 * near)} px tall (${d.card.h.toFixed(1)})`);
+    ok(d.logos.every((l) => l.complete && l.w > 1), `every logo on the page has loaded (${d.logos.filter((l) => !l.complete).length} not)`);
+    ok(d.logos.every((l) => l.w <= d.card.w * 0.81 + 1 && l.h <= d.card.h * 0.61 + 1), 'no logo spills past its 80 % / 60 % box');
+    ok(d.logos.every((l) => l.w >= 40), `no logo is tiny (smallest ${Math.min(...d.logos.map((l) => l.w)).toFixed(1)} px)`);
+    ok(d.logos.every((l) => !l.natural || l.w <= l.natural + 1), 'no logo is blown up past its own pixels');
+    ok(d.logos.every((l) => l.alt.trim().length > 0), 'every logo carries its brand name');
+
+    // Nothing overlaps, and the section is about one screen.
+    ok(!hits(d.wall, d.stats) && !hits(d.wall, d.head), 'the wall clears the heading and the stats');
+    ok(d.stats.bottom <= d.section.bottom + 0.5, 'the stats row is inside the section');
+    ok(d.section.h <= window_h(w) * 1.25, `about one screen tall (${d.section.h.toFixed(0)})`);
+}
+
+// Playwright evaluates in the page; this is only for the message above.
+let VIEW_H = 0;
+const window_h = () => VIEW_H;
+
+// --- the tablet and desktop shelves ---------------------------------------
+
+const shelfProbe = () => {
+    const comp = [...document.querySelectorAll('.ek-brand-shelves [data-ek-comp]')].find((c) => c.offsetParent !== null);
+    const box = (el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height };
+    };
+    const shelf = [...comp.querySelectorAll('[data-m="shelf"]')];
+
+    return {
+        comp: comp.dataset.ekComp,
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+        art: box(comp.querySelector('.ek-art')),
+        head: box(comp.querySelector('[data-m="brand-head"]')),
+        headText: [...comp.querySelectorAll('[data-m="brand-head"] h2, [data-m="brand-head"] p, [data-m="brand-head"] a')].map(box),
+        stats: box(comp.querySelector('[data-m="brand-stats"]')),
+        shelves: shelf.map((s) => {
+            const fill = s.querySelector('[data-m="shelf-fill"]');
+            return {
+                ...box(s),
+                name: s.querySelector('span').textContent.trim(),
+                label: box(s.querySelector('span')),
+                count: box(s.querySelector('[data-m="shelf-count"]')),
+                shown: Number(s.querySelector('[data-m="shelf-count"]').textContent),
+                fillW: fill.getBoundingClientRect().width,
+                barW: fill.parentElement.getBoundingClientRect().width,
+            };
+        }),
+        tiles: [...comp.querySelectorAll('[data-m="tiles"] > li')].map((t) => ({
+            ...box(t), shelf: Number(t.dataset.shelf), opacity: Number(getComputedStyle(t).opacity),
+        })),
+        totals: shelf.map((_, i) => comp.querySelectorAll(`[data-m="tiles"] > li[data-shelf="${i}"]`).length),
+    };
+};
+
+function checkShelves(d) {
+    ok(d.scrollW <= d.innerW + 0.5, `no sideways scroll (${d.scrollW} vs ${d.innerW})`);
+    d.shelves.forEach((s, i) => {
+        ok(s.shown === d.totals[i], `${s.name}: the count reads ${s.shown}, really ${d.totals[i]}`);
+        ok(s.fillW > s.barW - 1.5, `${s.name}: the fill bar is full`);
+    });
+
+    let stray = 0; let onHeader = 0; let faded = 0;
+    d.tiles.forEach((t) => {
+        const s = d.shelves[t.shelf];
+        if (!s) { stray++; return; }
+        if (t.left < s.left - 1 || t.right > s.right + 1 || t.top < s.top - 1) stray++;
+        if (hits(t, s)) onHeader++;
+        if (t.opacity < 0.99) faded++;
+    });
+    ok(stray === 0, `all ${d.tiles.length} logos sit inside their own shelf (${stray} stray)`);
+    ok(onHeader === 0, `none covers a label, a count or a fill bar (${onHeader} do)`);
+    ok(faded === 0, `every logo is fully shown (${faded} faded)`);
+    ok(d.tiles.filter((t) => hits(t, d.stats)).length === 0, 'the stats row stays clear');
+    ok(d.tiles.filter((t) => d.headText.some((h) => hits(t, h))).length === 0, 'the heading stays clear');
+    ok(d.shelves.every((s) => s.bottom <= d.stats.top + 0.5), 'every shelf header is above the stats row');
+    ok(d.stats.bottom <= d.art.bottom + 0.5, 'the stats row is inside the artboard');
+}
+
+async function scrub(page) {
+    await page.evaluate(frame);
+    for (let i = 1; i <= 12; i++) {
+        await page.evaluate((f) => {
+            const el = document.querySelector('.ek-brand-shelves');
+            window.scrollTo({ top: el.offsetTop + el.offsetHeight * f - window.innerHeight * 0.6, behavior: 'instant' });
+        }, i / 12);
+        await page.waitForTimeout(60);
+    }
+    await page.waitForTimeout(400);
+}
+
+// ---------------------------------------------------------------------------
+
 const browser = await chromium.launch();
 
-for (const [w, h] of SIZES) {
-    console.log(`\n=== ${w} x ${h} ===`);
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-    const page = await ctx.newPage();
-    await page.goto(URL, { waitUntil: 'load' });
-
-    // Scroll the shelves into view, then STOP: nothing else may touch the page.
-    await page.evaluate(() => {
-        const s = document.querySelector('.ek-brand-shelves');
-        window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.45, behavior: 'instant' });
-    });
-    await page.waitForTimeout(2600); // the clock settles in 2000 ms
-
-    const d = await page.evaluate(probe);
-
-    ok(d.docScrollW <= d.innerW, `no sideways scroll (${d.docScrollW} <= ${d.innerW})`);
-    near(d.head.l, PAD, 1, 'head starts at 12 px');
-    near(d.head.r, w - PAD, 1, 'head ends at screen - 12 px');
-    near(d.stats.l, PAD, 1, 'stats start at 12 px');
-    near(d.stats.r, w - PAD, 1, 'stats end at screen - 12 px');
-
-    const left = d.shelves.filter((s) => Math.abs(s.box.l - PAD) < 1);
-    ok(left.length === 2, `two shelves in the left column (${left.length})`);
-    const right = d.shelves.filter((s) => Math.abs(s.box.r - (w - PAD)) < 1);
-    ok(right.length === 2, `two shelves in the right column (${right.length})`);
-
-    for (const s of d.shelves) {
-        ok(s.count === TOTALS[s.label], `${s.label}: count ${s.count} = ${TOTALS[s.label]}`);
-        ok(s.fill > 0.999, `${s.label}: bar full (scaleX ${s.fill})`);
-        ok(s.labelScrollW <= s.labelClientW + 1, `${s.label}: label not cut off (${s.labelScrollW} <= ${s.labelClientW})`);
-    }
-
-    // Every logo settled: on its shelf, upright, visible, inside the screen.
-    const unsettled = d.tiles.filter((t) => t.op < 0.99 || Math.abs(Number(t.turned)) > 0.5);
-    ok(unsettled.length === 0, `all ${d.tiles.length} logos settled and upright (${unsettled.length} not)`);
-
-    const offscreen = d.tiles.filter((t) => t.box.l < PAD - 1 || t.box.r > w - PAD + 1);
-    ok(offscreen.length === 0, `no logo outside the 12 px side space (${offscreen.length} outside)`);
-
-    // A logo must never sit on a shelf's label or its count.
-    let overlaps = 0;
-    let barHits = 0;
-    for (const t of d.tiles) {
-        for (const s of d.shelves) {
-            const hit = (b) => t.box.l < b.r && t.box.r > b.l && t.box.t < b.b && t.box.b > b.t;
-            if (hit(s.labelEm)) overlaps++;
-            if (hit(s.barBox)) barHits++;
-        }
-    }
-    ok(overlaps === 0, `no logo over a shelf name or count (${overlaps})`);
-    ok(barHits === 0, `no logo over a shelf's fill bar (${barHits})`);
-
-    // Each logo inside the shelf it belongs to.
-    const strays = d.tiles.filter((t) => {
-        const s = d.shelves[t.shelf];
-        return !s || t.box.l < s.box.l - 1 || t.box.r > s.box.r + 1;
-    });
-    ok(strays.length === 0, `every logo inside its own shelf (${strays.length} stray)`);
-
-    for (const s of d.shelves) ok(s.labelH < s.labelFs * 1.6, `${s.label}: fits on one line (${s.labelH.toFixed(1)} vs ${s.labelFs.toFixed(1)} px)`);
-
-    // Read on: with the section framed, the stats row and its count-ups arrive.
-    await page.evaluate(() => {
-        const s = document.querySelector('.ek-brand-shelves');
-        window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
-    });
-    await page.waitForTimeout(2400); // its enter tracks run at 1600–2100 ms
-    const read = await page.evaluate(probe);
-    ok(read.statsOpacity > 0.99, `stats row visible (opacity ${read.statsOpacity})`);
-    ok(!read.statNumbers.includes('0'), `no stat stuck at 0 (${read.statNumbers.join(' / ')})`);
-    ok(read.shelves.every((s) => s.count === TOTALS[s.label]), 'shelf counts still right');
-
-    // Scroll back up past the start, then come back: they must settle again.
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await page.waitForTimeout(900);
-    await page.evaluate(() => {
-        const s = document.querySelector('.ek-brand-shelves');
-        window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.45, behavior: 'instant' });
-    });
-    await page.waitForTimeout(2600);
-    const again = await page.evaluate(probe);
-    ok(again.shelves.every((s) => s.count === TOTALS[s.label]), 'settles again after scrolling up and back');
-    ok(again.tiles.every((t) => t.op > 0.99 && Math.abs(Number(t.turned)) < 0.5), 'no logo left hanging mid-air');
-
-    await ctx.close();
-}
-
-// Reduced motion: settled shelves and final counts, with nothing moving.
-console.log('\n=== 393 x 677, prefers-reduced-motion: reduce ===');
-{
-    const ctx = await browser.newContext({ viewport: { width: 393, height: 677 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-    const page = await ctx.newPage();
-    await page.goto(URL, { waitUntil: 'load' });
-    await page.evaluate(() => {
-        const s = document.querySelector('.ek-brand-shelves');
-        window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.45, behavior: 'instant' });
-    });
-    await page.waitForTimeout(250); // barely any time at all
-    const d = await page.evaluate(probe);
-    ok(d.shelves.every((s) => s.count === TOTALS[s.label]), 'final counts straight away');
-    ok(d.tiles.every((t) => t.op > 0.99), 'every logo already on its shelf');
-    ok(d.tiles.every((t) => Math.abs(Number(t.turned)) < 0.5), 'nothing turned');
-    const before = d.tiles.map((t) => t.box.l.toFixed(1)).join();
-    await page.waitForTimeout(700);
-    const after = (await page.evaluate(probe)).tiles.map((t) => t.box.l.toFixed(1)).join();
-    ok(before === after, 'and nothing moves');
-    near(d.head.l, PAD, 1, 'head still starts at 12 px');
-    await ctx.close();
-}
-
-// "Pause animations" (the footer / menu button) must do what reduced motion does.
-console.log('\n=== 393 x 677, "Pause animations" ===');
-{
-    const ctx = await browser.newContext({ viewport: { width: 393, height: 677 }, isMobile: true, hasTouch: true });
-    const page = await ctx.newPage();
-    await page.goto(URL, { waitUntil: 'load' });
-    const pressed = await page.evaluate(() => {
-        const b = [...document.querySelectorAll('[data-ek-pause]')].find((e) => !e.hidden);
-        if (!b) return false;
-        b.click();
-        return document.documentElement.getAttribute('data-motion') === 'off';
-    });
-    ok(pressed, 'the pause button switched motion off');
-    await page.evaluate(() => {
-        const s = document.querySelector('.ek-brand-shelves');
-        window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.45, behavior: 'instant' });
-    });
-    await page.waitForTimeout(250);
-    const d = await page.evaluate(probe);
-    ok(d.shelves.every((s) => s.count === TOTALS[s.label]), 'final counts straight away');
-    ok(d.tiles.every((t) => t.op > 0.99 && Math.abs(Number(t.turned)) < 0.5), 'every logo already on its shelf');
-    const before = d.tiles.map((t) => t.box.l.toFixed(1)).join();
-    await page.waitForTimeout(700);
-    ok((await page.evaluate(probe)).tiles.map((t) => t.box.l.toFixed(1)).join() === before, 'and nothing moves');
-    near(d.head.l, PAD, 1, 'head still starts at 12 px');
-    await ctx.close();
-}
-
-// The shelves no longer hold a long pinned scroll, so the next section has to
-// follow straight on.
-console.log('\n=== 393 x 677, the section after it ===');
-{
-    const ctx = await browser.newContext({ viewport: { width: 393, height: 677 }, isMobile: true, hasTouch: true });
-    const page = await ctx.newPage();
-    await page.goto(URL, { waitUntil: 'load' });
-    const d = await page.evaluate(() => {
-        const sec = document.querySelector('.ek-brand-shelves').closest('.gsm-section');
-        const next = sec.nextElementSibling;
-        const a = sec.getBoundingClientRect();
-        const b = next.getBoundingClientRect();
-        return { h: a.height, screen: window.innerHeight, gap: b.top - a.bottom, next: next.className };
-    });
-    ok(d.next.includes('services-panels'), `the Services panels follow (${d.next.trim().split(/\s+/)[1]})`);
-    near(d.gap, 0, 1, 'no gap and no overlap between them');
-    near(d.h / d.screen, 1, 0.05, 'the shelves are one screen tall, not a long pinned scroll');
-    await ctx.close();
-}
-
-// Desktop keeps the scroll-linked motion: nothing lands until the visitor scrolls.
-console.log('\n=== 1440 x 900, desktop unchanged ===');
-{
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    const page = await ctx.newPage();
-    await page.goto(URL, { waitUntil: 'load' });
-    const read = () => page.evaluate(() => {
-        const sec = document.querySelector('.ek-brand-shelves').closest('.gsm-section');
-        const comp = document.querySelector('.ek-brand-shelves [data-ek-comp="desktop"]');
-        return {
-            pinned: getComputedStyle(sec.querySelector('[data-ek-stage]')).position,
-            tall: sec.getBoundingClientRect().height / window.innerHeight,
-            counts: [...comp.querySelectorAll('[data-m="shelf-count"]')].map((c) => Number(c.textContent)),
-        };
-    });
-    await page.evaluate(() => {
-        const s = document.querySelector('.ek-brand-shelves').closest('.gsm-section');
-        window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
-    });
-    await page.waitForTimeout(600);
-    const start = await read();
-    ok(start.pinned === 'sticky', 'the desktop stage is still pinned');
-    ok(start.tall > 2, `and still a long scroll (${start.tall.toFixed(1)} screens)`);
-    ok(start.counts.every((c) => c === 0), 'nothing has landed on time alone');
-
-    await page.evaluate(() => window.scrollBy({ top: window.innerHeight * 2, behavior: 'instant' }));
-    await page.waitForTimeout(400);
-    const done = await read();
-    ok(done.counts.reduce((a, b) => a + b, 0) === 44, `the scroll lands them (${done.counts.join(',')})`);
-    await ctx.close();
-}
-
-// Tablets draw the same phone composition, so the phone-only rules must not
-// reach them: they keep the drawn 24-unit gutters and the scroll-linked motion.
-for (const [w, h] of [[820, 1180], [900, 700]]) {
-    console.log(`\n=== ${w} x ${h}, tablet untouched ===`);
+for (const [w, h] of PHONES) {
+    console.log(`\n=== PHONE ${w} x ${h} ===`);
+    VIEW_H = h;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
     const page = await ctx.newPage();
-    await page.goto(URL, { waitUntil: 'load' });
-    await page.evaluate(() => {
-        const s = document.querySelector('.ek-brand-shelves').closest('.gsm-section');
-        window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
-    });
-    await page.waitForTimeout(2600); // long enough for a clock, if one were running
-    const d = await page.evaluate(() => {
-        const sec = document.querySelector('.ek-brand-shelves').closest('.gsm-section');
-        const comp = [...document.querySelectorAll('.ek-brand-shelves [data-ek-comp]')].find((c) => c.offsetParent !== null);
-        const art = comp.querySelector('.ek-art');
-        const u = parseFloat(getComputedStyle(art).getPropertyValue('--u'));
-        const head = comp.querySelector('[data-m="brand-head"]').getBoundingClientRect();
-        return {
-            comp: comp.dataset.ekComp,
-            pinned: getComputedStyle(sec.querySelector('[data-ek-stage]')).position,
-            tall: sec.getBoundingClientRect().height / window.innerHeight,
-            counts: [...comp.querySelectorAll('[data-m="shelf-count"]')].map((c) => Number(c.textContent)),
-            headFromArt: (head.left - art.getBoundingClientRect().left) / u,
-        };
-    });
-    ok(d.pinned === 'sticky', `the stage is still pinned (${d.pinned})`);
-    ok(d.tall > 2, `and still a long scroll (${d.tall.toFixed(1)} screens)`);
-    ok(d.counts.every((c) => c === 0), `nothing landed on time alone (${d.counts.join(',')})`);
-    near(d.headFromArt, 24, 1.5, 'the head keeps the drawn 24-unit gutter');
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
+    await page.evaluate(frame);
+    await page.waitForTimeout(1800);    // the entrance wave
+
+    const d = await page.evaluate(wallProbe);
+    console.log(`    (${d.total} brands, ${d.tabs.length} tabs)`);
+    ok(d.shown, 'the phone composition is the one on screen');
+    checkWall(d, w);
+    ok(d.turning === 0 && d.halfTurned === 0 && d.faded === 0, 'the entrance wave finished, nothing left half-turned');
+    ok(errors.length === 0, `no script errors (${errors.slice(0, 2).join('; ')})`);
     await ctx.close();
 }
 
-// A longer industry name (an editor can type one) must wrap, never be cut off.
-console.log('\n=== 360 x 640, a long industry name ===');
+// Everything that only needs one size.
 {
-    const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
-    const page = await ctx.newPage();
-    await page.goto(URL, { waitUntil: 'load' });
-    const d = await page.evaluate(() => {
-        const span = document.querySelector('.ek-brand-shelves [data-ek-comp="mobile"] [data-m="shelf"] span');
-        span.textContent = 'Infrastructure and precast concrete';
-        const count = span.parentElement.querySelector('[data-m="shelf-count"]').getBoundingClientRect();
-        const r = span.getBoundingClientRect();
-        const fs = parseFloat(getComputedStyle(span).fontSize);
-        return { lines: Math.round(r.height / fs), clipped: span.scrollWidth > span.clientWidth + 1,
-                 text: span.textContent, overlapsCount: r.right > count.left + 0.5 };
-    });
-    ok(d.lines > 1, `it wrapped instead of being cut off (${d.lines} lines)`);
-    ok(!d.clipped, 'nothing is clipped');
-    ok(!d.overlapsCount, 'and it does not run under the count');
-    await ctx.close();
+    const open = async () => {
+        const ctx = await browser.newContext({ viewport: { width: 393, height: 677 }, isMobile: true, hasTouch: true });
+        const page = await ctx.newPage();
+        await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
+        await page.evaluate(frame);
+        await page.waitForTimeout(1800);
+        return { ctx, page };
+    };
+    VIEW_H = 677;
+
+    console.log('\n=== 393 x 677, auto-play ===');
+    {
+        const { ctx, page } = await open();
+        const first = await page.evaluate(wallProbe);
+        await page.waitForFunction(
+            (was) => document.querySelector('.ek-bw__page').textContent.trim() !== was,
+            first.page, { timeout: 5000 },
+        ).catch(() => {});
+        await page.waitForTimeout(1200);                      // let the wave land
+        const then = await page.evaluate(wallProbe);
+        ok(then.page !== first.page || then.liveIndustries[0] !== first.liveIndustries[0], `it moved on by itself (${first.page} -> ${then.page})`);
+        ok(then.live > 0 && then.faded === 0, 'and the new page is fully shown');
+
+        // Off screen, it stops.
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.waitForTimeout(600);
+        const parked = await page.evaluate(wallProbe);
+        await page.waitForTimeout(3400);
+        const still = await page.evaluate(wallProbe);
+        ok(still.page === parked.page, `it stops when the section is off screen (${parked.page} -> ${still.page})`);
+        await ctx.close();
+    }
+
+    console.log('\n=== 393 x 677, tapping a tab and a dot ===');
+    {
+        const { ctx, page } = await open();
+        await page.locator('.ek-bw__tab').nth(2).click();
+        await page.waitForTimeout(1400);
+        let d = await page.evaluate(wallProbe);
+        ok(d.tabs[2].selected, 'the tapped tab is the open one');
+        ok(d.liveIndustries[0] === '2', `and its brands are on the wall (industry ${d.liveIndustries[0]})`);
+        ok(d.page === `1 / ${d.dots}`, `back to its first page (${d.page})`);
+
+        if (d.dots > 1) {
+            await page.locator('.ek-bw__dot').nth(1).click();
+            await page.waitForTimeout(1400);
+            d = await page.evaluate(wallProbe);
+            ok(d.active === 1 && d.page === `2 / ${d.dots}`, `tapping a dot jumps to that page (${d.page})`);
+        }
+        await ctx.close();
+    }
+
+    console.log('\n=== 393 x 677, swiping the wall ===');
+    {
+        const { ctx, page } = await open();
+        const before = await page.evaluate(wallProbe);
+        const w = await page.locator('.ek-bw__wall').boundingBox();
+        await page.evaluate(({ x, y }) => {
+            const el = document.querySelector('.ek-bw__wall');
+            const touch = (type, cx) => el.dispatchEvent(new TouchEvent(type, {
+                bubbles: true, changedTouches: [new Touch({ identifier: 1, target: el, clientX: cx, clientY: y })],
+            }));
+            touch('touchstart', x + 140);
+            touch('touchend', x + 20);
+        }, { x: w.x, y: w.y + w.height / 2 });
+        await page.waitForTimeout(1400);
+        const after = await page.evaluate(wallProbe);
+        ok(after.page !== before.page, `a left swipe pages on (${before.page} -> ${after.page})`);
+        ok(after.faded === 0 && after.halfTurned === 0, 'and lands cleanly');
+        await ctx.close();
+    }
+
+    console.log('\n=== 393 x 677, scrolling away mid-flip ===');
+    {
+        const { ctx, page } = await open();
+        await page.locator('.ek-bw__tab').nth(1).click();
+        await page.waitForTimeout(120);                       // the wave is in flight
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.waitForTimeout(500);
+        await page.evaluate(frame);
+        await page.waitForTimeout(1600);
+        const d = await page.evaluate(wallProbe);
+        ok(d.halfTurned === 0, `no card is left half-turned (${d.halfTurned})`);
+        ok(d.faded === 0, `and none is left blank (${d.faded})`);
+        ok(d.live > 0, 'the wall still has its page');
+        await ctx.close();
+    }
+
+    for (const how of ['prefers-reduced-motion', 'Pause animations']) {
+        console.log(`\n=== 393 x 677, ${how} ===`);
+        const ctx = await browser.newContext({
+            viewport: { width: 393, height: 677 }, isMobile: true, hasTouch: true,
+            reducedMotion: how === 'prefers-reduced-motion' ? 'reduce' : 'no-preference',
+        });
+        const page = await ctx.newPage();
+        if (how !== 'prefers-reduced-motion') await page.addInitScript(() => localStorage.setItem('ek-motion-paused', '1'));
+        await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
+        await page.evaluate(frame);
+        await page.waitForTimeout(400);
+
+        const d = await page.evaluate(wallProbe);
+        ok(d.turning === 0 && d.halfTurned === 0, 'no flips');
+        ok(d.tabs.every((t) => t.count === Number(d.perIndustry[d.tabs.indexOf(t)])), 'the tab counts show their real values at once');
+        ok(d.statValues.every((v) => v !== '' && v !== '0'), `the stats show their values (${d.statValues.join(' ')})`);
+
+        const first = await page.evaluate(wallProbe);
+        await page.waitForTimeout(3400);
+        ok((await page.evaluate(wallProbe)).page === first.page, 'and it never auto-plays');
+
+        // The controls still work.
+        await page.locator('.ek-bw__tab').nth(1).click();
+        await page.waitForTimeout(400);
+        ok((await page.evaluate(wallProbe)).liveIndustries[0] === '1', 'tabs still change the wall');
+        await ctx.close();
+    }
+
+    console.log('\n=== 393 x 677, JavaScript off ===');
+    {
+        const ctx = await browser.newContext({ viewport: { width: 393, height: 677 }, isMobile: true, hasTouch: true, javaScriptEnabled: false });
+        const page = await ctx.newPage();
+        await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
+        const d = await page.evaluate(wallProbe);
+        ok(!(await page.locator('html.ek-ready').count()), 'the motion engine really did not run');
+        ok(d.live === d.total, `every brand is on the page (${d.live} of ${d.total})`);
+        ok(d.cols === 3, 'still three across');
+        ok(d.tabs.every((t) => t.count > 0), 'the tab counts read');
+        await ctx.close();
+    }
 }
 
-// With JavaScript off the view's own drawn layout is all there is, and it has
-// to be the widened one: the geometry is CSS, so the logos sit on the shelves
-// the stylesheet drew, with each shelf's real total beside it.
-console.log('\n=== 393 x 677, JavaScript off ===');
-{
-    const ctx = await browser.newContext({ viewport: { width: 393, height: 677 }, isMobile: true, hasTouch: true, javaScriptEnabled: false });
-    const page = await ctx.newPage();
-    await page.goto(URL, { waitUntil: 'load' });
-    // The engine marks the page when it runs; neither mark may be there.
-    ok(!(await page.locator('html.ek-ready').count()) && !(await page.locator('.ek-brand-shelves.ek-revealed').count()),
-        'the motion engine really did not run');
-    const shelf = page.locator('.ek-brand-shelves [data-ek-comp="mobile"] [data-m="shelf"]').first();
-    const head = page.locator('.ek-brand-shelves [data-ek-comp="mobile"] [data-m="brand-head"]').first();
-    const tile = page.locator('.ek-brand-shelves [data-ek-comp="mobile"] [data-m="tiles"] > li').first();
-    const [hb, sb, tb] = await Promise.all([head.boundingBox(), shelf.boundingBox(), tile.boundingBox()]);
-    near(hb.x, PAD, 1, 'the head still starts at 12 px');
-    near(hb.x + hb.width, 393 - PAD, 1, 'and still ends at screen - 12 px');
-    near(sb.x, PAD, 1, 'the first shelf starts at 12 px');
-    ok(tb.x >= PAD - 1 && tb.x + tb.width <= 393 - PAD + 1, 'the first logo is inside the side space');
-    ok(await shelf.locator('[data-m="shelf-count"]').innerText() === '16', 'the shelf shows its real total');
-    ok((await head.innerText()).includes('45+ brands'), 'and the heading reads');
-    await ctx.close();
+for (const [group, sizes, isMobile] of [['TABLET', TABLETS, true], ['DESKTOP', DESKTOPS, false]]) {
+    for (const [w, h] of sizes) {
+        console.log(`\n=== ${group} ${w} x ${h} ===`);
+        const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile, hasTouch: isMobile });
+        const page = await ctx.newPage();
+        await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
+        await scrub(page);
+        const d = await page.evaluate(shelfProbe);
+        console.log(`    (${d.comp} composition, ${d.tiles.length} logos)`);
+        ok(d.comp === (group === 'TABLET' ? 'tablet' : 'desktop'), `draws the ${group.toLowerCase()} composition`);
+        checkShelves(d);
+        await ctx.close();
+    }
 }
 
 await browser.close();
-console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
-process.exit(failures === 0 ? 0 : 1);
+console.log(failed ? `\n${failed} CHECK(S) FAILED` : '\nALL CHECKS PASSED');
+process.exit(failed ? 1 : 0);

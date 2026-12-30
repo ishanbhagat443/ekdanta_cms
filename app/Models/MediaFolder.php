@@ -30,6 +30,16 @@ class MediaFolder extends Model
         return $this->hasMany(Media::class, 'folder_id');
     }
 
+    /**
+     * A folder id as the browser sends it. FormData has no types, so a chosen
+     * folder arrives as "7"; the library uses "", "root" and "all" for the top
+     * level, and anything that is not a whole number means the top level too.
+     */
+    public static function idFrom(mixed $value): ?int
+    {
+        return filter_var($value, FILTER_VALIDATE_INT) ?: null;   // 0 is not an id
+    }
+
     /** Breadcrumb trail: root … this folder. */
     public function trail(): array
     {
