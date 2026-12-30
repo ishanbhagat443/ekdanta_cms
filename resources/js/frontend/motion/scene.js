@@ -335,6 +335,9 @@ export class Scene {
         // one (it already includes svh quirks), else from the screen height.
         this.scale = travel > 0 && this.length > 0 ? travel / this.length : window.innerHeight / (this.env.device === 'desktop' ? 900 : 844);
         this.travel = (travel > 0 ? travel : this.el.offsetHeight) || 1;
+        // A hand-coded scene that reads the page (a screen-fitted layout, say)
+        // re-reads it here, with the rest of the geometry, and never in a frame.
+        this.env.factory?.measure?.();
     }
 
     /**

@@ -13,7 +13,7 @@
             "counts": { "part": "brand-count", "trigger": "scrub", "preset": "count-up", "range": [950, 1400], "ease": "outCubic" }
         }
     },
-    "mobile": {
+    "tablet": {
         "stage": { "pin": true, "length": 1556 },
         "scene": { "params": { "seed": 21, "area": [20, 280, 250, 380], "turn": 56, "rankStep": 12, "popFrom": -500, "popFor": 200,
             "flyFrom": 300, "flyShelf": 70, "flyItem": 28, "flyFor": 450, "arc": 60, "bob": 5,
@@ -25,6 +25,21 @@
             "stats-fade": { "part": "brand-stats", "trigger": "scrub", "preset": "fade", "range": [900, 1100], "ease": "linear" },
             "stats-rise": { "part": "brand-stats", "trigger": "scrub", "keyframes": { "translateY": [20, 0] }, "range": [900, 1100], "ease": "outCubic" },
             "counts": { "part": "brand-count", "trigger": "scrub", "preset": "count-up", "range": [950, 1400], "ease": "outCubic" }
+        }
+    },
+    "mobile": {
+        "stage": { "pin": false },
+        "scene": { "params": { "seed": 21, "area": [20, 280, 250, 380], "turn": 56, "rankStep": 12, "popFrom": -500, "popFor": 200,
+            "flyFrom": 300, "flyShelf": 70, "flyItem": 28, "flyFor": 450, "arc": 60, "bob": 5,
+            "shelves": [[24, 262], [206, 262], [24, 532], [206, 418]], "slot": [80, 29], "scale": 0.548, "fadeIn": [-300, 400],
+            "settleFor": 2000, "scatterFor": 700, "enterAt": -420, "exitAt": -640 } },
+        "tracks": {
+            "head-fade": { "part": "brand-head", "trigger": "enter", "preset": "fade", "duration": 500, "delay": 0, "ease": "linear" },
+            "head-rise": { "part": "brand-head", "trigger": "enter", "keyframes": { "translateY": [24, 0] }, "duration": 500, "delay": 0, "ease": "outCubic" },
+            "shelves": { "part": "shelf", "trigger": "enter", "preset": "fade", "duration": 250, "delay": 950, "ease": "linear" },
+            "stats-fade": { "part": "brand-stats", "trigger": "enter", "preset": "fade", "duration": 250, "delay": 1600, "ease": "linear" },
+            "stats-rise": { "part": "brand-stats", "trigger": "enter", "keyframes": { "translateY": [20, 0] }, "duration": 250, "delay": 1600, "ease": "outCubic" },
+            "counts": { "part": "brand-count", "trigger": "enter", "preset": "count-up", "duration": 450, "delay": 1650, "ease": "outCubic" }
         }
     }
 }

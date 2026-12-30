@@ -1,0 +1,104 @@
+// Ekdanta · Brand Shelves — the head, the 2 × 2 shelves, the logos' resting
+// places and the stats row, as six lengths.
+//
+// Tablets and desktop get the drawn composition, unchanged. Phones get 12 px
+// of side space instead — the same 12 px as the floating header — because on
+// a short phone --u is limited by the screen's height (about 0.79 on a
+// 393 × 677 iPhone through Safari's toolbars), so the 390-unit design box is
+// drawn narrower than the screen and leaves 40–60 px empty at each side. The
+// gap between the two shelf columns stays as drawn; the shelves take the room.
+//
+//   --ek-bs-x0    left column, and the head's and stats row's left edge
+//   --ek-bs-x1    right column
+//   --ek-bs-w     one shelf's width
+//   --ek-bs-slot  how far the second logo in a row sits from the first: the
+//                 shelf less one logo, so the pair lines up with the shelf's
+//                 two edges — the same edges the name and the count sit on
+//   --ek-bs-span  the head's width
+//   --ek-bs-end   the stats row's right edge, as an inset
+//
+// These are the ONE source of truth for that geometry. brand-shelves.blade.php
+// draws from them (so the no-JS layout is already the right one) and
+// sections/ekdanta/scatter-to-slots.js reads them back to fly the logos to the
+// same places — they are registered below, so getComputedStyle hands it
+// resolved px. Neither can drift from the other.
+//
+// The drawn inputs — one logo's width and the gap between the columns — come
+// from the view, beside the rest of that composition's design px.
+
+@property --ek-bs-side { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ek-bs-x0 { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ek-bs-x1 { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ek-bs-w { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ek-bs-slot { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ek-bs-span { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ek-bs-end { syntax: '<length>'; inherits: true; initial-value: 0px; }
+
+// The composition as drawn (M-Home.dc.html), for tablets and for any screen the
+// phone rules below do not cover. A registered property resolves to its initial
+// value rather than falling back, so these have to be stated, not assumed.
+.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) .ek-art {
+    --ek-bs-x0: calc(24 * var(--u));
+    --ek-bs-x1: calc(206 * var(--u));
+    --ek-bs-w: calc(160 * var(--u));
+    --ek-bs-slot: calc(80 * var(--u));
+    --ek-bs-span: calc(342 * var(--u));
+    --ek-bs-end: calc(24 * var(--u));
+}
+
+@media (max-width: 767.98px) {
+    .ek-brand-shelves .ek-comp--m .ek-art {
+        // 100cqw is the section's own width (.ek is the container), so this is
+        // the screen's width without a scrollbar. --ek-bs-side is the gap
+        // between the design box and the screen's edge: the very expression
+        // ekdanta.scss gives .ek-art its `left`, rather than motion/fit.js's
+        // --ek-l, because that one comes from offsetLeft and so is rounded to
+        // whole pixels — which left the side space a pixel out on some screens.
+        --ek-bs-side: calc((100cqw - 390 * var(--u)) / 2);
+        --ek-bs-x0: calc(12px - var(--ek-bs-side));
+        --ek-bs-end: calc(12px - var(--ek-bs-side));
+        --ek-bs-span: calc(100cqw - 24px);
+        --ek-bs-w: calc((100cqw - 24px - var(--ek-bs-gap, 0px)) / 2);
+        --ek-bs-x1: calc(var(--ek-bs-x0) + var(--ek-bs-w) + var(--ek-bs-gap, 0px));
+        --ek-bs-slot: calc(var(--ek-bs-w) - var(--ek-bs-tile, 0px));
+    }
+
+    // The design leaves 26 units between a shelf's top and its first row of
+    // logos, and the name, the count and the fill bar all live in it. At the
+    // phone type sizes they do not fit: the name's line box alone runs to 22–30
+    // px against a 19–29 px budget, which pushed the bar 8–12 px DOWN, under
+    // the logos, and left the name's own glyphs under a pixel clear of them.
+    // So the header is that 26-unit box, the two line boxes are their own type
+    // size, and the bar sits on the box's bottom edge, a unit clear of the
+    // first row. Nothing is clipped: a name with nowhere to go overflows (and
+    // can wrap), which is the one thing that must never be cut off.
+    .ek-brand-shelves .ek-comp--m [data-m="shelf"] {
+        height: calc(26 * var(--u));
+    }
+
+    .ek-brand-shelves .ek-comp--m [data-m="shelf"] > div:first-child {
+        line-height: 1;
+        gap: calc(6 * var(--u));
+    }
+
+    // The industry name takes the room it needs and wraps rather than being
+    // cut off; the count keeps its own width beside it.
+    .ek-brand-shelves .ek-comp--m [data-m="shelf"] > div:first-child > span:first-child {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .ek-brand-shelves .ek-comp--m [data-m="shelf-count"] {
+        flex: 0 0 auto;
+    }
+
+    // Pinned to the header box's bottom edge, so the row above can be any
+    // height without ever pushing the bar into the logos. With both `bottom`
+    // and `height` set the view's inline margin-top no longer applies.
+    .ek-brand-shelves .ek-comp--m [data-m="shelf"] > div:nth-child(2) {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(1 * var(--u));
+    }
+}
