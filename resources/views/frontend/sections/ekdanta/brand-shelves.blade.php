@@ -2,41 +2,54 @@
     Ekdanta · Brand Shelves. Logos: Collections → Clients, grouped by industry
     in the order of the Clients industry list.
 
-    Desktop and tablets: the scatter-to-slots scene pops the logos up and flies
-    them onto their industry shelf; shelf counts and bars follow. Nothing there
-    is sized for today's counts — BrandShelvesSection::layout() works the
-    shelves out from the real numbers and reproduces the approved artboards
-    exactly while the counts are small. See ekdanta/_brand-shelves.scss and
-    sections/ekdanta/scatter-to-slots.js, which read the same lengths back.
+    Every device now draws the same thing: industry tabs over a wall of logo
+    cards, a page at a time. The four shelves this replaces had to share one
+    screen between every brand, so with 67 logos a card was 102 x 36 px on a
+    laptop and the logo inside it 82 x 19 px — and more brands could only make
+    it smaller. A wall pages instead of shrinking: a card is about 215 x 95 px
+    at 1520 x 700 whether there are 40 brands or 400.
 
-    Phones: industry tabs over a 3 x 3 flip wall (round 15). The shelves drew a
-    logo about 58 x 21 px on a phone, too small to read; a card is about
-    115 x 64 px. sections/ekdanta/flip-wall.js runs it.
+    Desktop and tablets keep the pinned stage. The cards arrive scattered,
+    fly into the grid over the first half of the pin, and flip page by page
+    after that. Phones (round 15) have no pin and start on the flip.
+
+    parts/brand-wall.blade.php draws the tabs, the wall and the pager for all
+    three; ekdanta/_brand-shelves.scss sizes them and
+    sections/ekdanta/flip-wall.js runs them.
 
     This view draws a tablet composition of its own, which no other Ekdanta
     section needs: tablets draw the phone composition unless one exists, and
-    the wall is for phones only. Section::comps() adds one only when the
-    tablet's CONTENT differs from the phone's, so the three are built here.
+    the tablet wall is 4 x 3 against the phone's 3 x 3. Section::comps() adds
+    one only when the tablet's CONTENT differs from the phone's, so the three
+    are built here.
 --}}
 @php
     $d = $section->viewData('desktop');
-    $m = $section->viewData('mobile');
     $clients = \App\Models\CollectionItem::pick('clients', $d['clients'] ?? null);
     $shelves = collect(array_keys(\App\Collections\Clients::INDUSTRIES))
         ->map(fn ($industry) => ['name' => $industry, 'items' => $clients->filter(fn ($c) => $c->get('industry') === $industry)->values()])
         ->filter(fn ($shelf) => $shelf['items']->isNotEmpty())
         ->values();
     $stats = array_values(array_filter((array) ($d['stats'] ?? []), fn ($s) => ($s['value'] ?? '') !== ''));
-    $counts = $shelves->map(fn ($shelf) => $shelf['items']->count())->all();
-    $ratio = \App\Services\SectionTypes\Ekdanta\BrandShelvesSection::RATIO;
-    $perPage = \App\Services\SectionTypes\Ekdanta\BrandShelvesSection::PER_PAGE;
-    $wall = 'bw-'.$section->id;
-    $comps = ['desktop' => $d, 'tablet' => $section->viewData('tablet'), 'mobile' => $m];
+    $stem = 'bw-'.$section->id;
+    $comps = ['desktop' => $d, 'tablet' => $section->viewData('tablet'), 'mobile' => $section->viewData('mobile')];
 @endphp
 <div class="ek ek-brand-shelves" id="{{ $d['anchor'] ?: 'j-brands' }}">
     @foreach ($comps as $comp => $t)
+        @php
+            $mob = $comp === 'mobile';
+            $B = $mob ? null : \App\Services\SectionTypes\Ekdanta\BrandShelvesSection::BOX[$comp === 'tablet' ? 'tablet' : 'desktop'];
+            // A phone shows a 3 x 3 page with no script; the wider walls show
+            // their first row, which is what fits under the tabs either way.
+            $perPage = $mob ? \App\Services\SectionTypes\Ekdanta\BrandShelvesSection::PER_PAGE : 6;
+            $v = fn (array $pair) => $comp === 'tablet' ? $pair[1] : $pair[0];
+            // Each composition draws its own tabs and wall, so each needs its
+            // own ids: aria-controls and aria-labelledby resolve to the first
+            // element with the id, which would be a composition not on screen.
+            $wall = $stem.'-'.$comp[0];
+        @endphp
         <div class="ek-comp ek-comp--{{ $comp[0] }}" data-ek-comp="{{ $comp }}">
-            @if ($comp === 'mobile')
+            @if ($mob)
                 <div class="ek-stage ek-bw" data-ek-stage>
                     <div data-m="brand-head" class="ek-bw__head">
                         <h2>{{ $t['heading'] }}</h2>
@@ -44,36 +57,7 @@
                         <a href="{{ link_href($t['link']) }}" target="_blank" rel="noopener">{{ $t['link_label'] }}</a>
                     </div>
 
-                    <div class="ek-bw__tabs" role="tablist" aria-label="Industries">
-                        @foreach ($shelves as $s => $shelf)
-                            <button type="button" role="tab" class="ek-bw__tab" data-m="wall-tab"
-                                id="{{ $wall }}-tab-{{ $s }}" aria-controls="{{ $wall }}-wall"
-                                aria-selected="{{ $s === 0 ? 'true' : 'false' }}" tabindex="{{ $s === 0 ? '0' : '-1' }}">
-                                {{ $shelf['name'] }}
-                                <b data-m="wall-tab-count">{{ $shelf['items']->count() }}</b>
-                            </button>
-                        @endforeach
-                    </div>
-
-                    {{-- Every brand is here, so the wall reads and the logos
-                         load with no JavaScript; the script hides all but the
-                         open page. Cards past the first page carry `hidden`,
-                         which _brand-shelves.scss undoes when there is no JS. --}}
-                    <div class="ek-bw__wall" id="{{ $wall }}-wall" role="tabpanel" data-m="wall"
-                        aria-labelledby="{{ $wall }}-tab-0">
-                        @foreach ($shelves as $s => $shelf)
-                            @foreach ($shelf['items'] as $j => $client)
-                                <div class="ek-bw__card" data-industry="{{ $s }}" @if ($s > 0 || $j >= $perPage) hidden @endif>
-                                    <img loading="lazy" decoding="async" src="{{ media_ref($client->get('logo'))?->web_url }}" alt="{{ $client->title }}">
-                                </div>
-                            @endforeach
-                        @endforeach
-                    </div>
-
-                    <div class="ek-bw__pager">
-                        <div class="ek-bw__dots" data-m="wall-dots"></div>
-                        <span class="ek-bw__page" data-m="wall-page">1 / {{ max(1, (int) ceil(($counts[0] ?? 0) / $perPage)) }}</span>
-                    </div>
+                    @include('frontend.sections.ekdanta.parts.brand-wall')
 
                     <dl data-m="brand-stats" class="ek-bw__stats">
                         @foreach ($stats as $stat)
@@ -85,73 +69,42 @@
                     </dl>
                 </div>
             @else
-                @php
-                    // Tablets draw the phone composition's figures, as they always have.
-                    $mob = $comp === 'tablet';
-                    $v = fn (array $pair) => $mob ? $pair[1] : $pair[0];
-                    $L = \App\Services\SectionTypes\Ekdanta\BrandShelvesSection::layout($counts, $mob);
-                    $cols = $L['cols'];
-                    $tileCss = $mob
-                        ? 'min('.ek_u($L['cap']).', (var(--ek-bs-w) - '.ek_u(($cols - 1) * $L['gapx']).') / '.$cols.')'
-                        : ek_u($L['tile']);
-                    $rowCss = $mob ? 'var(--ek-bs-row)' : ek_u($L['pitch']);
-                    $stepCss = $mob ? 'var(--ek-bs-step)' : ek_u($L['step']);
-                    // A shelf's top, and a logo row's top: `a` row pitches down
-                    // from a fixed number of units.
-                    $down = fn (float $a, float $units) => $mob
-                        ? 'calc('.$a.' * '.$rowCss.' + '.ek_u($units).')'
-                        : ek_u($a * $L['pitch'] + $units);
-                    $statsTop = $mob && $L['ends']
-                        ? 'calc(max('.implode(', ', array_map(fn ($e) => 'calc('.$e['a'].' * '.$rowCss.' + '.ek_u($e['b']).')', $L['ends'])).') + '.ek_u($L['statsTop'] - $L['bottom']).')'
-                        : ek_u($L['statsTop']);
-                    $slots = [
-                        'cols' => $cols, 'top' => $L['top'], 'head' => $L['head'],
-                        'step' => $L['step'], 'row' => $L['pitch'],
-                        'shelves' => array_map(fn ($sh) => ['x' => $sh['x'], 'lane' => $sh['lane'], 'a' => $sh['a'], 'b' => $sh['b']], $L['shelves']),
-                    ];
-                @endphp
                 <div class="ek-stage" data-ek-stage style="background: var(--tk-paper)">
-                    <div class="ek-art"@if ($mob) style="--ek-bs-gap: {{ ek_u(22) }}; --ek-bs-tile: {{ $tileCss }}; --ek-bs-step: calc((var(--ek-bs-w) - var(--ek-bs-tile)){{ $cols > 2 ? ' / '.($cols - 1) : '' }}); --ek-bs-row: calc(var(--ek-bs-tile) * {{ round($ratio, 5) }} + {{ ek_u($L['gapy']) }})"@endif>
-                        <div data-m="brand-head" style="position: absolute; left: {{ $mob ? 'var(--ek-bs-x0)' : ek_u(96) }}; top: {{ ek_u($v([112, 86])) }}; width: {{ $mob ? 'var(--ek-bs-span)' : ek_u(760) }}">
-                            <h2 style="margin: 0; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: {{ ek_u($v([64, 34])) }}; line-height: {{ $v([1, 1.02]) }}; letter-spacing: -0.045em">{{ $t['heading'] }}</h2>
-                            <p style="margin: {{ ek_u($v([12, 8])) }} 0 0; font-size: max({{ ek_u($v([19, 15])) }}, 0.8125rem); line-height: {{ $v([1.5, 1.45]) }}; color: var(--tk-muted)">{{ $t['text'] }}</p>
-                            @if ($mob)
-                                <a href="{{ link_href($t['link']) }}" target="_blank" rel="noopener" style="display: inline-block; margin-top: {{ ek_u(6) }}; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u(13) }}, 0.8125rem); color: var(--tk-green-deep)">{{ $t['link_label'] }}</a>
-                            @endif
-                        </div>
-                        @unless ($mob)
-                            <a href="{{ link_href($t['link']) }}" target="_blank" rel="noopener" data-m="brand-head" style="position: absolute; right: {{ ek_u(96) }}; top: {{ ek_u(128) }}; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: max({{ ek_u(16) }}, 0.8125rem); color: var(--tk-green-deep)">{{ $t['link_label'] }}</a>
-                        @endunless
-
-                        @foreach ($shelves as $s => $shelf)
-                            <div data-m="shelf" style="position: absolute; left: {{ $mob ? 'var(--ek-bs-x'.$L['shelves'][$s]['lane'].')' : ek_u($L['shelves'][$s]['x']) }}; top: {{ $down($L['shelves'][$s]['a'], $L['top'] + $L['shelves'][$s]['b']) }}; width: {{ $mob ? 'var(--ek-bs-w)' : ek_u($L['w']) }}">
-                                <div style="display: flex; justify-content: space-between; align-items: baseline">
-                                    <span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: max({{ ek_u($v([18, 13])) }}, 0.8125rem)">{{ $shelf['name'] }}</span>
-                                    <span aria-hidden="true" data-m="shelf-count" style="font-family: 'Poppins', sans-serif; font-weight: 800; font-size: max({{ ek_u($v([34, 20])) }}, 0.8125rem); letter-spacing: -0.03em; color: var(--tk-green-text)">{{ $shelf['items']->count() }}</span>
-                                </div>
-                                <div aria-hidden="true" style="margin-top: {{ ek_u($v([8, 4])) }}; height: {{ ek_u($v([4, 3])) }}; border-radius: {{ ek_u(2) }}; background: #DCE3DA; overflow: hidden"><div data-m="shelf-fill" style="height: 100%; border-radius: {{ ek_u(2) }}; background: var(--tk-green); transform-origin: 0 50%"></div></div>
+                    <div class="ek-art">
+                        {{-- The heading, the tabs, the wall, the pager and the
+                             stats are one column from the heading's drawn top
+                             to the foot of the artboard. They used to be drawn
+                             at their own coordinates, but the heading's height
+                             is not proportional — its type has a readable floor
+                             — so on a short laptop it grew into the tabs. In
+                             one flow it cannot, and the wall still takes
+                             whatever the other four leave. --}}
+                        <div class="ek-bw--d" style="position: absolute; left: {{ ek_u($B['left']) }}; top: {{ ek_u($B['top']) }}; width: {{ ek_u($B['frame'][0] - 2 * $B['left']) }}; height: {{ ek_u($B['frame'][1] - $B['top'] - $B['foot']) }}; --bw-tabs: {{ $B['tabs'] }}; --bw-gap-row: {{ $B['gap'] }}; --bw-cgap: {{ $B['cardGap'] }}">
+                            <div class="ek-bw__head" data-m="brand-head" style="max-width: {{ ek_u($comp === 'tablet' ? 342 : 760) }}">
+                                <h2 style="margin: 0; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: {{ ek_u($v([64, 34])) }}; line-height: {{ $v([1, 1.02]) }}; letter-spacing: -0.045em">{{ $t['heading'] }}</h2>
+                                <p style="margin: {{ ek_u($v([12, 8])) }} 0 0; font-size: max({{ ek_u($v([19, 15])) }}, 0.8125rem); line-height: {{ $v([1.5, 1.45]) }}; color: var(--tk-muted)">{{ $t['text'] }}</p>
+                                @if ($comp === 'tablet')
+                                    {{-- Styled with the phone's, in _brand-shelves.scss: the same line, and the same 44 px tap target around it. --}}
+                                    <a href="{{ link_href($t['link']) }}" target="_blank" rel="noopener">{{ $t['link_label'] }}</a>
+                                @endif
                             </div>
-                        @endforeach
+                            @if ($comp === 'desktop')
+                                {{-- Drawn on the right content edge, level with
+                                     the heading, which is the block's own right. --}}
+                                <a class="ek-bw__link" href="{{ link_href($t['link']) }}" target="_blank" rel="noopener" data-m="brand-head" style="top: {{ ek_u(16) }}; font-size: max({{ ek_u(16) }}, 0.8125rem)">{{ $t['link_label'] }}</a>
+                            @endif
 
-                        <ul data-m="tiles" data-ek-slots="{{ json_encode($slots) }}" style="margin: 0; padding: 0; list-style: none">
-                            @foreach ($shelves as $s => $shelf)
-                                @php $sh = $L['shelves'][$s]; @endphp
-                                @foreach ($shelf['items'] as $j => $client)
-                                    <li data-shelf="{{ $s }}" style="position: absolute; left: 0; top: 0; width: {{ $tileCss }}; height: calc({{ $tileCss }} * {{ round($ratio, 5) }}); border-radius: {{ ek_u(10) }}; overflow: hidden; background: #FFFFFF; transform-origin: 0 0; transform: translate({{ $mob ? 'calc(var(--ek-bs-x'.$sh['lane'].') + '.($j % $cols).' * '.$stepCss.')' : ek_u($sh['x'] + ($j % $cols) * $L['step']) }}, {{ $down($sh['a'] + intdiv($j, $cols), $L['top'] + $sh['b'] + $L['head']) }})">
-                                        <img loading="lazy" decoding="async" src="{{ media_ref($client->get('logo'))?->web_url }}" alt="{{ $client->title }}" style="width: 100%; height: 100%; object-fit: cover; display: block">
-                                    </li>
+                            @include('frontend.sections.ekdanta.parts.brand-wall')
+
+                            <dl class="ek-bw__stats" data-m="brand-stats" style="padding-top: {{ ek_u($v([16, 10])) }}; border-top: {{ ek_u(1) }} solid #DCE3DA; {{ $comp === 'tablet' ? 'grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: '.ek_u(6).' '.ek_u(12) : 'grid-template-columns: repeat(4, minmax(0, 1fr)); gap: '.ek_u(40) }}">
+                                @foreach ($stats as $stat)
+                                    <div style="display: flex; align-items: baseline; gap: {{ ek_u($v([12, 6])) }}">
+                                        <dt style="order: 2; font-weight: 400; font-size: max({{ ek_u($v([15, 11])) }}, {{ $comp === 'tablet' ? '0.6875rem' : '0.8125rem' }}); line-height: {{ $v([1.3, 1.2]) }}; color: var(--tk-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{ $comp === 'tablet' && ($stat['mobile_label'] ?? '') !== '' ? $stat['mobile_label'] : $stat['label'] }}</dt>
+                                        <dd @if (! empty($stat['count'])) data-m="brand-count" @endif style="order: 1; margin: 0; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: max({{ ek_u($v([40, 20])) }}, {{ $comp === 'tablet' ? '1rem' : '0.8125rem' }}); line-height: 1; letter-spacing: -0.04em">{{ $stat['value'] }}</dd>
+                                    </div>
                                 @endforeach
-                            @endforeach
-                        </ul>
-
-                        <dl data-m="brand-stats" style="position: absolute; left: {{ $mob ? 'var(--ek-bs-x0)' : ek_u(96) }}; right: {{ $mob ? 'var(--ek-bs-end)' : ek_u(96) }}; top: {{ $statsTop }}; margin: 0; padding-top: {{ ek_u($v([16, 10])) }}; border-top: {{ ek_u(1) }} solid #DCE3DA; display: grid; {{ $mob ? 'grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: '.ek_u(6).' '.ek_u(12) : 'grid-template-columns: repeat(4, minmax(0, 1fr)); gap: '.ek_u(40) }}">
-                            @foreach ($stats as $stat)
-                                <div style="display: flex; align-items: baseline; gap: {{ ek_u($v([12, 6])) }}">
-                                    <dt style="order: 2; font-weight: 400; font-size: max({{ ek_u($v([15, 11])) }}, {{ $mob ? '0.6875rem' : '0.8125rem' }}); line-height: {{ $v([1.3, 1.2]) }}; color: var(--tk-muted); {{ $mob ? 'display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;' : '' }}">{{ $mob && ($stat['mobile_label'] ?? '') !== '' ? $stat['mobile_label'] : $stat['label'] }}</dt>
-                                    <dd @if (! empty($stat['count'])) data-m="brand-count" @endif style="order: 1; margin: 0; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: max({{ ek_u($v([40, 20])) }}, {{ $mob ? '1rem' : '0.8125rem' }}); line-height: 1; letter-spacing: -0.04em">{{ $stat['value'] }}</dd>
-                                </div>
-                            @endforeach
-                        </dl>
+                            </dl>
+                        </div>
                     </div>
                 </div>
             @endif

@@ -1,123 +1,138 @@
-// Ekdanta · Brand Shelves — the head, the 2 × 2 shelves, the logos' resting
-// places and the stats row, as six lengths.
+// Ekdanta · Brand Shelves: industry tabs over a wall of logo cards.
 //
-// Tablets and desktop get the drawn composition, unchanged. Phones get 12 px
-// of side space instead — the same 12 px as the floating header — because on
-// a short phone --u is limited by the screen's height (about 0.79 on a
-// 393 × 677 iPhone through Safari's toolbars), so the 390-unit design box is
-// drawn narrower than the screen and leaves 40–60 px empty at each side. The
-// gap between the two shelf columns stays as drawn; the shelves take the room.
+// Every device draws the same wall. The four shelves this replaces shared one
+// pinned screen between every brand, so each extra logo made all of them
+// smaller: at 67 brands a card was 102 x 36 px on a laptop. A wall pages
+// instead, so a card stays about 215 x 95 px at 1520 x 700 at any count.
 //
-//   --ek-bs-x0    left column, and the head's and stats row's left edge
-//   --ek-bs-x1    right column
-//   --ek-bs-w     one shelf's width
-//   --ek-bs-tile  one logo's width: as drawn, or as much of the shelf as the
-//                 row's logos can share, whichever is smaller
-//   --ek-bs-step  from one logo in a row to the next, so the row lines up with
-//                 the shelf's two edges — the same edges the name and the
-//                 count sit on
-//   --ek-bs-row   from one logo row to the next: a logo's height and a gap
-//   --ek-bs-span  the head's width
-//   --ek-bs-end   the stats row's right edge, as an inset
-//
-// The last three come from the view, which gets them from
-// BrandShelvesSection::layout() — they hold the shelves' logo count, which
-// only PHP knows. The rest are here, because they hold the screen's width.
-//
-// These are the ONE source of truth for that geometry. brand-shelves.blade.php
-// draws from them (so the no-JS layout is already the right one) and
-// sections/ekdanta/scatter-to-slots.js reads them back to fly the logos to the
-// same places — they are registered below, so getComputedStyle hands it
-// resolved px. Neither can drift from the other.
-//
-// The drawn inputs — one logo's width and the gap between the columns — come
-// from the view, beside the rest of that composition's design px.
+// Phones (round 15) draw .ek-bw, in the page flow, 3 x 3.
+// Desktop and tablets draw .ek-bw--d inside their pinned stage, 6 x 3 down to
+// 3 x 4, sized from the height the heading, tabs, pager and stats leave.
+// The __ element rules below are shared by both; only the two block rules and
+// the grid differ. sections/ekdanta/flip-wall.js runs all of them.
 
-@property --ek-bs-side { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --ek-bs-x0 { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --ek-bs-x1 { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --ek-bs-w { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --ek-bs-tile { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --ek-bs-step { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --ek-bs-row { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --ek-bs-span { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --ek-bs-end { syntax: '<length>'; inherits: true; initial-value: 0px; }
+// --- desktop and tablets ---------------------------------------------------
+// A column from the tabs' drawn top to the foot of the artboard. The wall
+// takes what the other three leave, so a short laptop spends its height on
+// logos and not on empty paper, and the stats stay on the foot.
+.ek-bw--d {
+    --bw-cols: 6;
+    --bw-rows: 3;
+    --bw-side: 0px;
+    // Design px, but never under 10 screen px: a design px is only 0.625 px on
+    // the shortest laptop, where the drawn 14 would come out at 9.
+    --bw-gap: max(calc(var(--bw-cgap) * var(--u)), 10px);
+    // What one card gets across. The block is the query container, so this is
+    // the real width the W fit gave it, side gaps and all.
+    --bw-cardw: calc((100cqw - (var(--bw-cols) - 1) * var(--bw-gap)) / var(--bw-cols));
 
-// The composition as drawn (M-Home.dc.html), for tablets and for any screen the
-// phone rules below do not cover. A registered property resolves to its initial
-// value rather than falling back, so these have to be stated, not assumed.
-.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) .ek-art {
-    --ek-bs-x0: calc(24 * var(--u));
-    --ek-bs-x1: calc(206 * var(--u));
-    --ek-bs-w: calc(160 * var(--u));
-    --ek-bs-span: calc(342 * var(--u));
-    --ek-bs-end: calc(24 * var(--u));
-}
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    // Between the tabs, the wall, the pager and the stats.
+    gap: max(calc(var(--bw-gap-row) * var(--u)), 8px);
 
-@media (max-width: 767.98px) {
-    .ek-brand-shelves .ek-comp--m .ek-art {
-        // 100cqw is the section's own width (.ek is the container), so this is
-        // the screen's width without a scrollbar. --ek-bs-side is the gap
-        // between the design box and the screen's edge: the very expression
-        // ekdanta.scss gives .ek-art its `left`, rather than motion/fit.js's
-        // --ek-l, because that one comes from offsetLeft and so is rounded to
-        // whole pixels — which left the side space a pixel out on some screens.
-        --ek-bs-side: calc((100cqw - 390 * var(--u)) / 2);
-        --ek-bs-x0: calc(12px - var(--ek-bs-side));
-        --ek-bs-end: calc(12px - var(--ek-bs-side));
-        --ek-bs-span: calc(100cqw - 24px);
-        --ek-bs-w: calc((100cqw - 24px - var(--ek-bs-gap, 0px)) / 2);
-        --ek-bs-x1: calc(var(--ek-bs-x0) + var(--ek-bs-w) + var(--ek-bs-gap, 0px));
+    .ek-bw__head { flex: 0 0 auto; }
+
+    // Drawn level with the heading on the right content edge, which is this
+    // block's own right edge.
+    .ek-bw__link {
+        position: absolute;
+        right: 0;
+        font-family: 'Poppins', sans-serif;
+        font-weight: 600;
+        color: var(--tk-green-deep);
+
+        // A 44 px tap target around a line of 16 px type, without moving the
+        // drawing: the padding grows the hit area downwards and the negative
+        // margin pulls the box back up by the same amount, so the text stays
+        // on the line it is drawn on.
+        padding-block: 12px;
+        margin-top: -12px;
+    }
+
+    .ek-bw__tabs {
+        flex: 0 0 auto;
+        gap: max(calc(10 * var(--u)), 8px);
+    }
+
+    .ek-bw__tab {
+        min-height: max(calc(var(--bw-tabs) * var(--u)), 48px);
+        padding: 0 max(calc(20 * var(--u)), 14px);
+        font-size: max(calc(16 * var(--u)), 0.9375rem);
+        border-radius: 999px;
+    }
+
+    // The wall is never taller than its cards may be — a card is capped at half
+    // its width — so the rows stay the drawn gap apart instead of spreading on
+    // a tall screen, and the height left over goes above the stats.
+    .ek-bw__wall {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: calc(var(--bw-rows) * var(--bw-cardw) / 2 + (var(--bw-rows) - 1) * var(--bw-gap));
+        grid-template-columns: repeat(var(--bw-cols), minmax(0, 1fr));
+        grid-template-rows: repeat(var(--bw-rows), minmax(0, 1fr));
+        grid-auto-rows: minmax(0, 1fr);
+        touch-action: auto;         // no swiping here; the pointer has the dots
+    }
+
+    .ek-bw__card {
+        border-radius: max(calc(16 * var(--u)), 10px);
+        box-shadow: 0 10px 26px -16px rgba(13, 20, 16, 0.5);
+    }
+
+    .ek-bw__pager {
+        flex: 0 0 auto;
+        min-height: 0;
+        gap: max(calc(14 * var(--u)), 10px);
+    }
+
+    .ek-bw__page { font-size: max(calc(14 * var(--u)), 0.8125rem); }
+
+    .ek-bw__dots { gap: max(calc(20 * var(--u)), 14px); }
+
+    // 8 px and not 7: the tap area is the dot plus the 18 px its ::after adds
+    // top and bottom, and 7 would leave it a pixel under the 44 px minimum.
+    .ek-bw__dot {
+        width: max(calc(9 * var(--u)), 8px);
+        height: max(calc(9 * var(--u)), 8px);
+    }
+
+    // The stats keep the foot of the block, where they are drawn; any height
+    // the capped wall did not use opens above them.
+    //
+    // One row of four, not the phone's 2 x 2: the view sets the columns inline
+    // but the rows and the flow are the shared rule's, and left as they were
+    // the four stats filled two rows and the band came out twice as tall,
+    // which cost the wall a third of its height.
+    .ek-bw__stats {
+        flex: 0 0 auto;
+        margin-top: auto;
+        grid-template-rows: auto;
+        grid-auto-flow: row;
     }
 }
 
-// The design leaves 26 units between a shelf's top and its first row of
-// logos, and the name, the count and the fill bar all live in it. At the
-// type sizes this composition uses they do not fit: the name's line box
-// alone runs to 22–30 px against a 19–29 px budget, which pushed the bar
-// 8–12 px DOWN, under the logos, and left the name's own glyphs under a
-// pixel clear of them. Tablets draw this composition too, and at their
-// larger --u the name and the bar overran the box by about a unit, so the
-// logos landed on the bar there as well.
-// So the header is that 26-unit box, the two line boxes are their own type
-// size, and the bar sits on the box's bottom edge, a unit clear of the
-// first row. Nothing is clipped: a name with nowhere to go overflows (and
-// can wrap), which is the one thing that must never be cut off.
-.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) [data-m="shelf"] {
-    height: calc(26 * var(--u));
+// 5 across on a narrow laptop, so a card does not fall under the drawn size.
+@media (max-width: 1199.98px) {
+    .ek-comp--d .ek-bw--d { --bw-cols: 5; }
 }
 
-.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) [data-m="shelf"] > div:first-child {
-    line-height: 1;
-    gap: calc(6 * var(--u));
+// Tablets: 4 across in landscape, 3 x 4 upright, where the screen is tall and
+// the width is the scarce one.
+.ek-comp--t .ek-bw--d { --bw-cols: 4; }
+
+@media (orientation: portrait) {
+    .ek-comp--t .ek-bw--d { --bw-cols: 3; --bw-rows: 4; }
 }
 
-// The industry name takes the room it needs and wraps rather than being
-// cut off; the count keeps its own width beside it.
-.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) [data-m="shelf"] > div:first-child > span:first-child {
-    flex: 1 1 auto;
-    min-width: 0;
+// A tablet keeps the drawn 2 x 2 stats, which is what the view asks it for.
+.ek-comp--t .ek-bw--d .ek-bw__stats {
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
 }
 
-.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) [data-m="shelf-count"] {
-    flex: 0 0 auto;
-}
-
-// Pinned to the header box's bottom edge, so the row above can be any
-// height without ever pushing the bar into the logos. With both `bottom`
-// and `height` set the view's inline margin-top no longer applies.
-.ek-brand-shelves :is(.ek-comp--m, .ek-comp--t) [data-m="shelf"] > div:nth-child(2) {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: calc(1 * var(--u));
-}
-
-// Phones, round 15: tabs over a 3 x 3 flip wall, in place of the shelves.
-//
-// The shelves drew a logo about 58 x 21 px on a phone — too small to read a
-// wordmark like "Syasi Designers LLP". Nine cards to a page gives each logo
-// about 115 x 64 px instead. This is laid out in screen px, not in design
+// --- phones ----------------------------------------------------------------
 // units off the 390-unit artboard: a card has to be a readable size on the
 // glass, not a share of a drawing. sections/ekdanta/flip-wall.js pages it.
 //
@@ -126,6 +141,8 @@
 .ek-comp--m:has(> .ek-bw) { height: auto; }
 
 .ek-bw {
+    --bw-cols: 3;                   // flip-wall.js reads these two for the page size
+    --bw-rows: 3;
     --bw-side: 12px;                // the floating header's own side space
     --bw-gap: 8px;
     --bw-card: calc((100cqw - var(--bw-side) * 2 - var(--bw-gap) * 2) / 3);
@@ -160,9 +177,15 @@
         color: var(--tk-muted);
     }
 
+    // The Instagram link. A 44 px tap target around a line of 13 px type,
+    // without moving the drawing: the padding grows the hit area and the
+    // negative margins take the same amount back off the layout, so the line
+    // stays where it is drawn and the tabs below do not move.
     a {
         display: inline-block;
         margin-top: calc(6 * var(--u));
+        padding-block: 12px;
+        margin-block: calc(6 * var(--u) - 12px) -12px;
         font-family: 'Poppins', sans-serif;
         font-weight: 600;
         font-size: max(calc(13 * var(--u)), 0.8125rem);
@@ -222,8 +245,8 @@
 // JavaScript, where every brand is shown at once.
 .ek-bw__wall {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(3, var(--bw-row));
+    grid-template-columns: repeat(var(--bw-cols), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--bw-rows), var(--bw-row));
     grid-auto-rows: var(--bw-row);
     gap: var(--bw-gap);
     touch-action: pan-y;            // a sideways swipe pages; the page still scrolls
@@ -238,12 +261,18 @@
     box-shadow: 0 6px 16px -10px rgba(13, 20, 16, 0.45);
     backface-visibility: hidden;
 
-    // Contain inside a fixed box, so a wide wordmark and a square mark are
-    // both whole and neither is cropped or stretched.
+    // The box the logo is drawn in, as a share of the card. logo_box() works
+    // the pair out from the TRIMMED artwork's own shape so every logo covers
+    // about the same area: contain alone sizes a logo by whichever of its
+    // sides is relatively longer, which left a round mark looking half the
+    // size of the wordmark beside it. The box has the logo's own shape, so
+    // contain fills it exactly and nothing is cropped or stretched.
+    // The defaults are the drawn clear space, for a logo with no shape on
+    // record (an SVG, which is never trimmed).
     img {
         display: block;
-        width: 80%;
-        height: 60%;
+        width: var(--lw, 80%);
+        height: var(--lh, 64%);
         object-fit: contain;
     }
 }
@@ -263,7 +292,13 @@ html:not(.js-enabled) .ek-bw__card[hidden] { display: flex !important; }
 
 .ek-bw__dots {
     display: flex;
-    gap: 6px;
+    // Wide enough that each dot's tap area (below) reaches the middle of the
+    // gap without touching its neighbour's.
+    gap: 18px;
+    // Past about eleven pages the row is wider than a phone; it takes a
+    // second line rather than pushing the page sideways.
+    flex-wrap: wrap;
+    justify-content: center;
 }
 
 .ek-bw__dot {
@@ -276,11 +311,16 @@ html:not(.js-enabled) .ek-bw__card[hidden] { display: flex !important; }
     background: var(--tk-line-2);
     cursor: pointer;
 
-    // A dot is drawn small and tapped big.
+    // A dot is drawn small and tapped big — but only as wide as the gap to
+    // its neighbour. At -18px all round, a dot's 44 px tap area covered the
+    // three dots on either side of it, and the later one in the row won: every
+    // dot but the last opened the page after the one it named. The row is only
+    // as wide as the pages need, so a dot cannot have 44 px of its own across;
+    // it gets the full 44 px down, and its own 26 px across.
     &::after {
         content: '';
         position: absolute;
-        inset: -18px;
+        inset: -18px -9px;
     }
 
     &[aria-current='true'] { background: var(--tk-green); }

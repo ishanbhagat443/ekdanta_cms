@@ -16,6 +16,11 @@ use Intervention\Image\ImageManager;
 
 class MediaService
 {
+    /** The stored width of the `logo` variant, and how far a pixel may stray from the background and still count as blank. */
+    private const LOGO_WIDTH = 600;
+
+    private const LOGO_TOLERANCE = 18;
+
     private const DISK = 'public';
 
     public function __construct(protected MediaRepositoryInterface $media)
@@ -275,6 +280,135 @@ class MediaService
      *
      * @return array<string, string>|null
      */
+    /**
+     * The `logo` variant: the picture with its blank border cut off, at most
+     * 600 px wide. Brand logos arrive two ways — old ones as 270 x 96 cards
+     * with the artwork already inset, new ones as raw files that run edge to
+     * edge — and a card has to show both at the same visual size. Cutting the
+     * border off makes them comparable, and the stylesheet then insets every
+     * one of them equally.
+     *
+     * shortcut: every uploaded image gets one, because an upload does not know
+     * it will be used as a logo. One extra encode per upload. Gate it on the
+     * media folder if uploads ever get slow.
+     *
+     * Returns the stored path, or null if nothing could be read.
+     */
+    private function makeLogo(ImageManager $manager, string $source, string $target, string $ext, int $quality): ?array
+    {
+        $disk = Storage::disk(self::DISK);
+
+        try {
+            $image = $manager->read($disk->get($source));
+        } catch (\Throwable) {
+            return null;
+        }
+
+        // Scan at the size we store, so the box needs no mapping back.
+        if ($image->width() > self::LOGO_WIDTH) {
+            $image->scaleDown(width: self::LOGO_WIDTH);
+        }
+
+        $box = $this->inkBox($image->core()->native(), $image->width(), $image->height());
+        if ($box !== null && ($box[2] < $image->width() || $box[3] < $image->height())) {
+            $image->crop($box[2], $box[3], $box[0], $box[1]);
+        }
+
+        $disk->put($target, $this->encodeVariant($image, $ext, $quality));
+
+        // The shape the artwork came out, which is what Brand Shelves sizes a
+        // logo by. The file itself cannot say: the browser has it only once
+        // the picture has loaded, and by then the card is already drawn.
+        return ['path' => $target, 'w' => $image->width(), 'h' => $image->height()];
+    }
+
+    /**
+     * The smallest box holding everything that is not the background, as
+     * [x, y, width, height], or null for a blank picture. The background is
+     * whatever the top-left pixel is; a pixel counts as ink when it differs
+     * from it by more than LOGO_TOLERANCE on any channel, or when one of the
+     * two is see-through and the other is not.
+     */
+    private function inkBox(\GdImage $gd, int $w, int $h): ?array
+    {
+        if (! imageistruecolor($gd)) {
+            imagepalettetotruecolor($gd);
+        }
+
+        $bg = imagecolorat($gd, 0, 0);
+        $bgClear = (($bg >> 24) & 0x7F) > 100;
+        $bgR = ($bg >> 16) & 0xFF;
+        $bgG = ($bg >> 8) & 0xFF;
+        $bgB = $bg & 0xFF;
+        $tol = self::LOGO_TOLERANCE;
+        $x0 = $w;
+        $y0 = $h;
+        $x1 = -1;
+        $y1 = -1;
+
+        for ($y = 0; $y < $h; $y++) {
+            for ($x = 0; $x < $w; $x++) {
+                $c = imagecolorat($gd, $x, $y);
+                $clear = (($c >> 24) & 0x7F) > 100;
+
+                if ($clear && $bgClear) {
+                    continue;
+                }
+                if (! $clear && ! $bgClear
+                    && abs((($c >> 16) & 0xFF) - $bgR) <= $tol
+                    && abs((($c >> 8) & 0xFF) - $bgG) <= $tol
+                    && abs(($c & 0xFF) - $bgB) <= $tol) {
+                    continue;
+                }
+
+                if ($x < $x0) {
+                    $x0 = $x;
+                }
+                if ($x > $x1) {
+                    $x1 = $x;
+                }
+                if ($y < $y0) {
+                    $y0 = $y;
+                }
+                if ($y > $y1) {
+                    $y1 = $y;
+                }
+            }
+        }
+
+        return $x1 < 0 ? null : [$x0, $y0, $x1 - $x0 + 1, $y1 - $y0 + 1];
+    }
+
+    /** Rebuild just the `logo` variant of a picture already in the library. */
+    public function refreshLogo(Media $media): bool
+    {
+        $ext = strtolower(pathinfo($media->path, PATHINFO_EXTENSION));
+
+        if ($media->type !== 'image' || in_array($ext, ['svg', 'ico'], true)) {
+            return false;
+        }
+
+        $variants = (array) ($media->variants ?? []);
+        // The upload's own month, which is in the path, not today's.
+        $dir = isset($variants['thumb'])
+            ? dirname((string) $variants['thumb'])
+            : 'media/conversions/'.dirname(substr($media->path, strlen('media/'))).'/'.pathinfo($media->path, PATHINFO_FILENAME);
+
+        $logo = $this->makeLogo(new ImageManager(new GdDriver()), $media->path, "{$dir}/logo.{$ext}", $ext, (int) config('gsm.media.quality', 82));
+
+        if ($logo === null) {
+            return false;
+        }
+
+        // array_merge, not +: + keeps the key it already has, so re-running the
+        // command over a logo trimmed by an older rule changed nothing.
+        $this->media->update($media, ['variants' => array_merge($variants, [
+            'logo' => $logo['path'], 'logo_w' => $logo['w'], 'logo_h' => $logo['h'],
+        ])]);
+
+        return true;
+    }
+
     private function generateVariants(string $path, UploadedFile $file, string $type): ?array
     {
         $ext = strtolower($file->getClientOriginalExtension());
@@ -303,6 +437,13 @@ class MediaService
             $variantPath = "{$dir}/{$name}.{$ext}";
             $disk->put($variantPath, $this->encodeVariant($image, $ext, $quality));
             $variants[$name] = $variantPath;
+        }
+
+        $logo = $this->makeLogo($manager, $path, "{$dir}/logo.{$ext}", $ext, $quality);
+        if ($logo !== null) {
+            $variants['logo'] = $logo['path'];
+            $variants['logo_w'] = $logo['w'];
+            $variants['logo_h'] = $logo['h'];
         }
 
         // WebP copy at full size (the original is already capped): the same

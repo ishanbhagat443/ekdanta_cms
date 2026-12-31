@@ -355,6 +355,46 @@ if (! function_exists('media_ref')) {
     }
 }
 
+if (! function_exists('logo_src')) {
+    /**
+     * A brand logo for a card: the trimmed `logo` variant when the picture has
+     * one, else the picture itself. See MediaService::makeLogo and
+     * `php artisan ekdanta:trim-logos`.
+     */
+    function logo_src(mixed $ref): ?string
+    {
+        $media = media_ref($ref);
+
+        return $media?->variantUrl('logo') ?? $media?->web_url;
+    }
+}
+
+if (! function_exists('logo_box')) {
+    /**
+     * How large a brand logo is drawn on its card, as a `--lw: 72%; --lh: 51%`
+     * pair for the card's own box. Sized by the artwork's area so a square mark
+     * does not look half the size of the wordmark beside it; see
+     * BrandShelvesSection::logoBox() and `php artisan ekdanta:trim-logos`.
+     *
+     * Falls back to the whole picture's shape when it has no trimmed variant
+     * yet, which is right for a logo uploaded with no blank border.
+     */
+    function logo_box(mixed $ref): string
+    {
+        $media = media_ref($ref);
+        $w = (int) ($media?->variants['logo_w'] ?? $media?->width ?? 0);
+        $h = (int) ($media?->variants['logo_h'] ?? $media?->height ?? 0);
+
+        if ($w < 1 || $h < 1) {
+            return '';
+        }
+
+        [$bw, $bh] = \App\Services\SectionTypes\Ekdanta\BrandShelvesSection::logoBox($w / $h);
+
+        return '--lw: '.round($bw * 100, 2).'%; --lh: '.round($bh * 100, 2).'%';
+    }
+}
+
 if (! function_exists('link_href')) {
     /** A link field's value as an href (see App\Support\Link). */
     function link_href(?string $value): string

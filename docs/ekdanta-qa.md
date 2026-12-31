@@ -342,3 +342,221 @@ Tests: `tests/js/flip-wall.test.mjs` (18, the paging and the auto-play against
 jsdom), `tests/Feature/BrandShelvesWallTest.php` (6, the markup built from
 Collections → Clients), `tests/js/shelves.test.mjs` (now tablet and desktop
 only, the phone clock having gone with the shelves).
+
+## Round 17 — Brand Shelves fits any count, on bigger cards (30 Dec 2026)
+
+Desktop and tablets. Ishan: "In desktop and tab view add some margins around
+the logo and make it proper and increase the size of the logo a little, as
+currently it is looking very small." The shelves were drawn inside the centred
+1440-unit artboard, which on his 1520 x 700 laptop left about 150 px empty down
+each side and a logo card 100 x 36 px, with 3 px between rows. Checked in
+Chromium at 1280 x 600, 1366 x 657, 1520 x 700, 1440 x 900, 1900 x 915,
+1920 x 1080, 1024 x 768 (landscape, so the desktop composition), 768 x 1024 and
+820 x 1180, with today's 44 brands and with a test set of 67 (Manufacturing 30,
+Food and beverage 9, Retail 13, Services 15), and on phones at 360 x 640,
+393 x 677 and 430 x 932.
+
+| What | Result | |
+|---|---|---|
+| Content edges | The shelves block is a `W` part: 72 to 1448 px at 1520 x 700, against the heading's and the stats row's own edges, to the pixel at every size | Pass |
+| Bigger cards (44 brands) | 1280 x 600 **113 x 40**, 1366 x 657 **125 x 44**, 1520 x 700 **140 x 50** (was 100 x 36), 1440 x 900 135 x 48 (the drawn size, unchanged), 1900 x 915 **172 x 61**, 1920 x 1080 **167 x 59**, 1024 x 768 94 x 33, tablets 108 x 39 and 114 x 41 | Pass |
+| At 67 brands | 79 x 28, 91 x 32, 100 x 36, 108 x 38, 137 x 49, 149 x 53, 77 x 27, tablets 69 x 25 and 82 x 29 — every logo still inside its own shelf | Pass |
+| Gaps | At least 8.0 px between two cards, across and down, at every size. A design px is 0.625 px at 1280 x 600, where the drawn 10 came out at 6, so the stylesheet holds the gaps to a screen-px floor and works the card size back from it | Pass |
+| Nothing overlaps | No card on a shelf label, a count, a fill bar, another shelf, the heading, the subtitle, the Instagram link or the stats row, at any size or count | Pass |
+| Margin inside the card | Every logo `contain` inside 80 % / 64 % of its card, none touching an edge, none cropped or stretched | Pass |
+| Trimmed logos | `MediaService` cuts the blank or transparent border off every uploaded image into a 600 px `logo` variant, and `php artisan ekdanta:trim-logos` did the 44 already in the library. A pre-padded 270 x 96 card and Todi Ethnic's raw 1730 x 607 now read at the same size | Pass |
+| Sharp | Every logo's file is at least 1.4x the box it is drawn in. The oldest 270 x 96 uploads trim to about 240 px, which is under 2x on the biggest cards — only a bigger re-upload fixes those | Partly |
+| Two column plans | 1440 x 900 keeps the drawn 2 x 2 x 2 x 2; from `min-aspect-ratio: 7/4` Manufacturing takes a third column. One plan for both would have dropped 1440 x 900 from 135 to 121 px | Pass |
+| Lanes balance | A tablet's next shelf goes under the shorter column, order kept; both lanes share one column count, so their cards line up | Pass |
+| Motion | Desktop and tablets still pinned and scroll-linked. The scene now measures the cards the browser laid out and animates against them, so a logo lands exactly on its own card at any size — it used to restate the slots from `data-ek-slots` and a row of CSS lengths | Pass |
+| Reduced motion, Pause, no JavaScript | The logos are on their shelves with the real counts and full bars; with no JavaScript the whole thing reads as laid out | Pass |
+| Phones unchanged | The round 15 flip wall, now drawing the same trimmed logos in the same 80 % / 64 % box | Pass |
+| Capacity | 45 brands in one industry is the most the pinned desktop stage holds (80 on a tablet). Past that the logo is held at the readable floor and the shelves grow past the drawn depth; the stats move down with them, so nothing overlaps, but the bottom would run off a pinned screen | Noted |
+
+Tests: `tests/Feature/BrandShelvesLayoutTest.php` (27, the column plans and the
+depth budget), `tests/Feature/LogoTrimTest.php` (7, the trim and the command),
+`tests/js/shelves.test.mjs` (7, a logo landing on its own card),
+`tests/e2e/brand-shelves.mjs` (the sizes above).
+
+## Round 18 — Brand Shelves holds a hundred brands and more (31 Dec 2026)
+
+Ishan: "Currently I have 69 Brands and I will be adding more brands and make it
+till 100 and more than 100 brands with there logo." Measured against the round
+17 code on a Manufacturing-heavy split: a 1520 x 700 laptop drew a 113 px logo
+at 69 brands, 100 px at 80, 86 px from 90 on, and at 114 brands the shelves
+broke out of their one-screen pinned stage altogether. Ishan chose to let the
+section grow taller rather than shrink the logos or move desktop to the phones'
+tab wall.
+
+What changed: desktop and tablets are no longer pinned. The stage is in the page
+flow and as tall as its content, so `layout()` no longer has a height to pay
+for. It now keeps the logo above its readable floor first (110 design units on
+desktop, 48 on a tablet) and only then the section inside a screen and a half;
+past that the section grows. Because a pinned stage is also what made the logos
+follow the scroll, the wave moved onto its own clock, the one the phones have
+had since round 13.
+
+Checked in Chromium at 1280 x 600, 1280 x 720, 1366 x 657, 1520 x 700,
+1440 x 900, 1900 x 915, 1920 x 1080, 1024 x 768, 768 x 1024 and 820 x 1180, at
+44, 69, 100, 150 and 200 brands, plus the seven phone sizes of round 15.
+
+| What | Result | |
+|---|---|---|
+| Bigger logos at 44 brands | 1280 x 600 **125 x 44** (was 113 x 40), 1366 x 657 **139 x 49**, 1520 x 700 **150 x 53** (was 140 x 50), 1440 x 900 **138 x 49**, 1900 x 915 **194 x 69**, 1920 x 1080 **189 x 67**, 1024 x 768 98 x 34, tablets **145 x 51** and **167 x 59** (were 108 x 39 and 114 x 41) | Pass |
+| At 100 brands | 1280 x 600 105, 1366 x 657 111, 1520 x 700 **125**, 1440 x 900 121, 1920 x 1080 149, 1024 x 768 86, tablets 108 and 114 px wide — against 86 px on the old one-screen stage | Pass |
+| At 200 brands | 74 to 134 px wide, every logo inside its own shelf, nothing overlapping | Pass |
+| Section height | 1.08 to 1.34 screens at 44 brands, 1.26 to 1.62 at 100, at most 2.15 at 200 | Pass |
+| Not pinned | No `ek-pin-d` or `ek-pin-t` class, no sticky stage, at every desktop and tablet size | Pass |
+| Logos settle on their own | Scroll the section half into view and stop: the wave finishes in about 2 s with every counter at its real total. Scroll back above the start and they scatter in 0.7 s; come back and they settle again; scroll on down and they stay settled. A nudge between the two marks never flips it | Pass |
+| Readable floor is now a promise | `layout()` refuses a plan whose logo is under the floor, whatever height it would save. Before round 18 it took the shortest plan and let the logo shrink: 73.7 units at a Manufacturing-heavy 170 | Pass |
+| Reduced motion, Pause, no JavaScript | Settled shelves, real counts, full bars, nothing moving | Pass |
+| Phones unchanged | The round 15 flip wall, untouched | Pass |
+| Everything round 17 checked | Content edges, gaps, the margin inside each card, the trimmed `logo` variant, lane balance, one column count per tablet lane — all still pass at every count above | Pass |
+| Sharp | Unchanged from round 17: the oldest 270 x 96 uploads trim to about 240 px, and the cards are now bigger, so they are softer than before. Only a bigger re-upload fixes those | Partly |
+| Capacity | No ceiling found. A 1440 screen keeps a readable logo at 200 brands by taking a third column; the section is then 2.15 screens tall | Noted |
+
+One piece of data had to move with the code. The Motion tab had saved a patch
+over the design default with `stage.pin: true` for tablets, and a patch wins, so
+the JSON alone would not have unpinned them —
+`2026_12_31_090000_unpin_brand_shelves_tablet_stage` takes the stale stage out
+of the saved patch and leaves the rest of it (the track ranges that still drive
+the head and the stats) alone.
+
+Tests: `tests/Feature/BrandShelvesLayoutTest.php` (26, rewritten for the new
+contract: the readable floor, the height cap, and growing past it),
+`tests/js/shelves.test.mjs` (10, the clock: settling on time alone, scattering
+on the way up, the hysteresis, and stopping on teardown),
+`tests/e2e/brand-shelves.mjs` (the sizes above, plus the not-pinned and
+scatter-and-settle-again checks).
+
+## Round 19 — Brand Shelves is pinned to one screen again (31 Dec 2026)
+
+Round 18 let the section grow taller than the screen so the logos could stay
+big. Ishan's screen recording showed what that cost: a stage taller than the
+screen cannot be pinned, so he met the section with the scattered logos not yet
+drawn, the fly-in and the counters ran while the section was already scrolling
+away, and the stats row sat below the fold. Measured live with 67 logos: the
+stage was 1197 px tall at 1900 x 915 with the stats 1046 px down it, and at
+every size the counters only reached their totals after the section top had
+passed the top of the screen.
+
+So the pin is back, and this time the card is worked back from the room there
+is rather than the other way round. Where even the readable floor leaves more
+rows than fit, the shelf keeps its rows and pages through its logos with a
+cross-fade and a small "1 / 2" — all of it CSS, no script.
+
+Checked in Chromium at 1280 x 600, 1280 x 720, 1366 x 657, 1440 x 900,
+1520 x 700, 1900 x 915, 1920 x 1080, 1024 x 768 (landscape, so the desktop
+composition), 768 x 1024 and 820 x 1180, at 44, 69, 120 (Manufacturing 50, Food
+and beverage 20, Retail 20, Services 30) and 150 brands, plus the seven phone
+sizes of round 15 at every one of those counts.
+
+| What | Result | |
+|---|---|---|
+| One screen, pinned | The stage is the screen's height to the pixel and sticky at every size and count; the section is 2.00 screens, so the pin lasts exactly one | Pass |
+| Scattered on arrival | A fifth of a screen before the pin every drawn logo is at full opacity and away from its card, and every counter still reads 0 | Pass |
+| Settled by the middle | At the half-way point of the pin every shown logo is on its own card, every counter is at its real total, every bar is full and the stats row is on the screen | Pass |
+| Held to the end | Still settled and fully opaque at 99 % of the pin, counts unchanged | Pass |
+| Reverses cleanly | Stepping back up through the whole pin, 50 design px at a time, no logo is ever part-faded and none is left in mid-air; the counters return to 0 and settle again on the way down | Pass |
+| Card size (44 brands) | 1280 x 600 **102 x 36**, 1366 x 657 **116 x 41**, 1440 x 900 **135 x 48**, 1520 x 700 **127 x 45**, 1900 x 915 **171 x 61**, 1920 x 1080 **166 x 59**, 1024 x 768 93 x 33, tablets 91 x 32 and 107 x 38 — against the brief's 96 x 38 from 1366 x 657 up and 84 x 32 at 1280 x 600 | Pass |
+| Card size (120 brands) | 1280 x 600 92, 1366 x 657 105, 1440 x 900 128, 1520 x 700 115, 1900 x 915 138, 1920 x 1080 134 px wide | Pass |
+| Paging | Manufacturing shows "1 / 2" at 69 brands on a 16:10 screen, "1 / 4" at 120, "1 / 5" at 150; every page's logos are inside the row window and nothing off-page is painted or hittable (`elementFromPoint`) | Pass |
+| Pages hold everything | For every shelf, pages x columns x rows is at least its logo count, at every size and count | Pass |
+| A shelf that fits never pages | At 44 brands no pager is rendered anywhere, and a shelf that pages on one shape of screen does not blink on the other — the animation is scoped per band | Pass |
+| Nothing overlaps | No shown card on a shelf label, a count, a fill bar, another shelf, the heading, the subtitle, the Instagram link or the stats row | Pass |
+| No sideways scroll | 1280 to 1920 and on the tablets, at every count | Pass |
+| Reduced motion, Pause, no JavaScript | Logos on their shelves with the real counts and full bars; the pages stop on page one; with no JavaScript the whole thing reads as laid out | Pass |
+| Phones unchanged | The round 15 flip wall passes its own checks at 44, 69, 120 and 150 brands | Pass |
+| Accessibility | Alt text on all 44 logos, all lazy, no duplicated `loading`, stats still a `<dl>`, bars and counts `aria-hidden`, the pager `aria-hidden` and not focusable, its type 11 px floor | Pass |
+| 120 logos at every size | Only with paging below 1440 x 900. 120 cards at the brief's 96 x 38 plus 8 px gaps need about 1.3 times the area a 1280 x 600 shelf block has, so one screen cannot hold them at that size — the fallback the brief asks for is what carries it | Partly |
+| Capacity | No ceiling found: 150 brands draws 70 to 134 px cards with 2 to 5 pages a shelf, still one screen, still nothing overlapping | Noted |
+
+The stale Motion-tab patch cost one more migration.
+`2026_12_31_120000_retime_brand_shelves_tablet_tracks` takes the old tablet
+track ranges out of it — the stats row was timed at 900 to 1100 against a pin
+that is now 844 long, so it would never have arrived.
+(`2026_12_31_090000` had already removed the stale pinned stage from the same
+patch in round 18.)
+
+Tests: `tests/Feature/BrandShelvesLayoutTest.php` (43, rewritten for the new
+contract: the rows fit one screen, the readable floor, and paging past it),
+`tests/js/shelves.test.mjs` (11, the scroll timeline: scattered and opaque
+before the pin, settled by its middle, held to its end, reversing without a
+fade, and two hundred brands landing in the same window),
+`tests/e2e/brand-shelves.mjs` (the sizes above, plus the pinned-stage, page
+label and painted-only overlap checks).
+
+## Round 20 — Brand Shelves becomes a flip wall everywhere (31 Dec 2026)
+
+Round 19 pinned the stage to one screen, which is right, but a pinned screen
+shares its height between every brand: at 67 logos a card was 102 x 36 px and
+the artwork inside it 82 x 19. More than 100 brands are coming, so the shelves
+could only get smaller. The four shelves are gone on desktop and tablets too;
+all three views now draw the phone's flip wall, at the size each screen allows.
+A wall **pages instead of shrinking** — the measured card is byte-identical at
+44, 67, 120 and 150 brands.
+
+Heading, Instagram link, tabs, wall, pager and stats are one flex column inside
+a single `W` part, so no part has a drawn `top`. That is structural, not
+cosmetic: the head's height is **not** proportional to `--u` (its type has a
+13 px floor), measuring 216 to 307 design px depending on the screen, so no
+fixed top can clear it — which is what made the tabs overlap the heading in the
+first attempt.
+
+| Size | Grid | Card | Brief's target |
+| --- | --- | --- | --- |
+| 1280 x 600 | 6 x 3 | 185.0 x 85.7 | 180 x 75 |
+| 1280 x 720 | 6 x 3 | 179.5 x 89.7 | — |
+| 1366 x 657 | 6 x 3 | 197.0 x 98.5 | — |
+| 1440 x 900 | 6 x 3 | 196.3 x 98.2 | — |
+| 1520 x 700 | 6 x 3 | 220.6 x 109.6 | 215 x 95 |
+| 1590 x 915 | 6 x 3 | 220.6 x 110.3 | — |
+| 1900 x 915 | 6 x 3 | 272.3 x 136.1 | — |
+| 1920 x 1080 | 6 x 3 | 267.6 x 133.8 | 280 x 125 |
+| 2560 x 1440 | 6 x 3 | 356.8 x 178.4 | — |
+| 1024 x 768 | 6 x 3 | 169.3 x 84.7 | — |
+| 768 x 1024 | 3 x 4 | 226.9 x 113.5 | — |
+| 820 x 1180 | 3 x 4 | 239.9 x 119.9 | — |
+
+1024 x 768 landscape is the **desktop** composition, not the tablet one: the
+breakpoint is `(max-width: 991.98px)` or a portrait screen.
+
+| Item | What was checked | Result |
+| --- | --- | --- |
+| Stage is one screen and pins | `position: sticky` and 2.00 screens of section at every size and count | Pass |
+| Scatter visible on arrival | At -0.2 of the pin every card is painted, full opacity, tilted and smaller, with the counts at 0/0/0/0 | Pass |
+| Settled by mid-pin | 16/8/8/12 and every transform cleared at 0.5; still settled at 0.99; walking 0.8 to -0.3 to 0.5 leaves nothing mid-flight | Pass |
+| Counts scrub in step | -0.4:0/0/0/0, 0.1:4/2/2/3, 0.3:11/5/5/8, 0.5:16/8/8/12 | Pass |
+| Auto-flip | Reaches industries 0, 1, 2, 3 and loops; stops off screen; a pointer on the wall or focus inside it holds the page | Pass |
+| Logos look equally big | A 6.5 wordmark fills 80 % of the card width, a square mark 66 % of its height, a 2.5 medium 64 % / 58 % — one box per logo from its own aspect, so `contain` fills it exactly | Pass |
+| Nothing overlaps or is cut off | No card on a tab, a count, the heading, the subtitle, the Instagram link or the stats; nothing under the floating header; no sideways scroll 360 to 1920 | Pass |
+| Tap targets | Tabs 48 px (desktop) / 61.5 (tablet) / 44 (phone); pager dots 44 px through their `::after`; the Instagram link 44 px at every size (the padding grows the hit area, negative margins take it back off the layout, so the line does not move) | Pass |
+| Every tab reachable | Each tab, scrolled into the strip, owns its own centre — the strip scrolls sideways rather than wrapping, so the last tab starts off its right edge by design | Pass |
+| Reduced motion, Pause, no JavaScript | The settled wall with the real counts; tab and page changes swap with a fade; with no JavaScript every brand is in the page | Pass |
+| No sideways scroll to 2560 | `scrollWidth` equals the viewport at every size from 360 to 2560, and nothing in the block sticks out past it | Pass |
+| Sharpness | Worst upscale 1.22x at 1920 x 1080, 1.09x at 820 x 1180, nothing upscaled at 1520 x 700. At 2560 x 1440 it reaches 1.63x — a 357 px card cannot be filled by a 270 px upload at any size, so the suite records that one instead of asserting it | Partly |
+
+Sharpness is a **source-file limit, not a code limit**. Every logo in the
+library came from a 270 x 96 upload, so a square mark's trimmed artwork is only
+79 to 111 px wide; on a 268 px card that cannot be sharp. The 600 px `logo`
+variant pipeline is ready for larger uploads (Todi Ethnic's 1730 x 607 scales to
+exactly 600). Re-uploading the logos larger is the only fix, and it needs no
+code change: re-upload, then run `php artisan ekdanta:trim-logos`.
+
+`MediaService::refreshLogo()` used `+` to merge the variants array, which keeps
+an existing `logo` key — so re-running the trim command over a logo trimmed by
+an older rule changed nothing. It is `array_merge` now, which is what makes the
+14 untrimmed logos on the live server fixable: they were uploaded before round
+17's upload-time trim shipped, have no `logo` variant at all, and
+`logo_src()` falls back to the untrimmed original.
+
+Tests: `tests/Feature/BrandShelvesWallTest.php` (9: three walls with their own
+ids, every card carrying its logo's box, the area rule at aspects 0.0, -3.0 and
+1e9, and the wall spanning the content edges), `tests/Feature/LogoTrimTest.php`
+(5: the trim records `logo_w`/`logo_h`, a re-run replaces a stale variant, the
+command covers client logos, an SVG is skipped but still area-sized, an
+unknown-size picture falls back to the drawn box), `tests/js/flip-wall.test.mjs`
+(26, the one engine for all three views), `tests/e2e/brand-shelves.mjs` (the
+sizes above at 44, 67, 120 and 150 brands, plus the interaction and no-motion
+blocks). `BrandShelvesLayoutTest.php` and `tests/js/shelves.test.mjs` are
+deleted with the code they tested.
